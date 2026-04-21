@@ -1,0 +1,50 @@
+.rain-card {
+  overflow: hidden;
+}
+
+.rain-card .section-title {
+  margin-bottom: 16rpx;
+}
+
+.summary {
+  font-size: 28rpx;
+  line-height: 1.6;
+  color: #1f2a44;
+}
+
+.keypoint {
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: #6c7a95;
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8rpx;
+  height: 168rpx;
+  margin-top: 24rpx;
+}
+
+.bar-item {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.bar {
+  width: 100%;
+  min-height: 8rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(180deg, #5fa8ff, #3f7cff);
+}
+
+.bar-label {
+  margin-top: 10rpx;
+  font-size: 20rpx;
+  color: #8b96ac;
+}

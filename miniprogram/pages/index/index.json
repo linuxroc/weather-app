@@ -1,0 +1,12 @@
+{
+  "navigationBarTitleText": "实时天气",
+  "enablePullDownRefresh": false,
+  "usingComponents": {
+    "dynamic-bg": "/components/dynamic-bg/index",
+    "minutely-rain": "/components/minutely-rain/index",
+    "hourly-forecast": "/components/hourly-forecast/index",
+    "daily-forecast": "/components/daily-forecast/index",
+    "weather-icon": "/components/weather-icon/index",
+    "advice-drawer": "/components/advice-drawer/index"
+  }
+}

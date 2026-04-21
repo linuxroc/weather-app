@@ -1,0 +1,9 @@
+name = "weather-worker"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# 线上环境变量用 wrangler secret put 或 Dashboard 配置
+# 本地开发用 .dev.vars 文件
+
+[observability]
+enabled = true

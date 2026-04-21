@@ -1,0 +1,67 @@
+<view class="city-page theme-{{themeMode}}">
+  <view wx:if="{{savedCards.length}}" class="section saved-section">
+    <view class="section-title">我的城市</view>
+    <view class="saved-grid">
+      <view
+        wx:for="{{savedCards}}"
+        wx:key="id"
+        class="saved-card"
+        data-city="{{item}}"
+        bindtap="handleSelectSaved"
+      >
+        <view class="saved-remove" catchtap="handleRemoveSaved" data-id="{{item.id}}">×</view>
+        <view class="saved-top">
+          <view class="saved-name">{{item.name}}</view>
+          <weather-icon theme="{{item.theme}}" size="{{72}}" />
+        </view>
+        <view class="saved-sub">{{item.province}} · {{item.city}}</view>
+        <view class="saved-bottom">
+          <view class="saved-temp">{{item.tempText}}</view>
+          <view class="saved-cond">{{item.conditionText}}</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="search-box card">
+    <input
+      class="search-input"
+      placeholder="搜索城市，如北京、杭州"
+      value="{{keyword}}"
+      bindinput="handleInput"
+    />
+    <button class="location-btn" bindtap="handleUseLocation">当前位置</button>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading-text">搜索中...</view>
+  <view wx:elif="{{keyword && !result.length}}" class="empty-box">{{emptyText}}</view>
+
+  <view wx:if="{{result.length}}" class="section">
+    <view class="section-title">搜索结果</view>
+    <view class="list card">
+      <view wx:for="{{result}}" wx:key="id" class="list-item" data-city="{{item}}" bindtap="handleSelect">
+        <view class="item-name">{{item.name}}</view>
+        <view class="item-sub">{{item.province}} {{item.city}}</view>
+        <view class="item-coord">{{item.lat}}, {{item.lon}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{historyCities.length}}" class="section">
+    <view class="section-title">最近选择</view>
+    <view class="chips">
+      <view wx:for="{{historyCities}}" wx:key="id" class="chip" data-city="{{item}}" bindtap="handleSelect">
+        {{item.name}}
+      </view>
+    </view>
+  </view>
+
+  <view class="section">
+    <view class="section-title">热门城市</view>
+    <view class="chips">
+      <view wx:for="{{hotCities}}" wx:key="id" class="chip" data-city="{{item}}" bindtap="handleSelect">
+        {{item.name}}
+      </view>
+    </view>
+  </view>
+</view>

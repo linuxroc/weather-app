@@ -1,0 +1,12 @@
+<view class="card rain-card">
+  <view class="section-title">分钟级降水</view>
+  <view class="summary">{{data.summary || '暂无分钟级降水数据'}}</view>
+  <view wx:if="{{forecastKeypoint}}" class="keypoint">{{forecastKeypoint}}</view>
+
+  <view class="bars">
+    <view wx:for="{{data.bars}}" wx:key="minute" class="bar-item">
+      <view class="bar" style="height: {{getBarHeight(item.value)}}"></view>
+      <view class="bar-label" wx:if="{{index % 4 === 0}}">{{item.minute}}分</view>
+    </view>
+  </view>
+</view>

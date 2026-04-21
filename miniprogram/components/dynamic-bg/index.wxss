@@ -1,0 +1,234 @@
+.bg-root {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+.sun-layer,
+.cloud-layer,
+.rain-layer,
+.snow-layer,
+.fog-layer,
+.stars-layer,
+.moon-layer,
+.lightning-layer,
+.dawn-glow-layer,
+.dusk-glow-layer,
+.sun-rising,
+.sun-setting {
+  position: absolute;
+  inset: 0;
+}
+
+/* 太阳光晕：呼吸式脉动 */
+.sun-layer {
+  background:
+    radial-gradient(circle at 78% 16%, rgba(255, 240, 180, 0.55) 0%, rgba(255, 200, 110, 0.2) 22%, transparent 48%),
+    radial-gradient(circle at 78% 16%, rgba(255, 255, 255, 0.7) 0%, transparent 14%);
+  animation: sun-pulse 6s ease-in-out infinite alternate;
+}
+
+@keyframes sun-pulse {
+  from { opacity: 0.7; transform: scale(1); }
+  to   { opacity: 1; transform: scale(1.06); }
+}
+
+/* 云朵：双层视差漂移 */
+.cloud-layer.dim {
+  opacity: 0.2;
+}
+
+/* 朝霞：粉橙光晕 + 缓慢升起的太阳 */
+.dawn-glow-layer {
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 100%, rgba(255, 180, 120, 0.45) 0%, transparent 70%),
+    radial-gradient(circle at 20% 75%, rgba(255, 140, 180, 0.3) 0%, transparent 50%);
+  animation: glow-breathe 5s ease-in-out infinite alternate;
+}
+
+.sun-rising {
+  pointer-events: none;
+  background:
+    radial-gradient(circle 80rpx at 50% 85%, rgba(255, 240, 180, 1) 0%, rgba(255, 200, 120, 0.8) 25%, rgba(255, 150, 100, 0.3) 60%, transparent 90%);
+  animation: sun-rise 10s ease-in-out infinite alternate;
+}
+
+@keyframes sun-rise {
+  from { transform: translateY(40rpx); opacity: 0.85; }
+  to   { transform: translateY(-30rpx); opacity: 1; }
+}
+
+@keyframes glow-breathe {
+  from { opacity: 0.75; }
+  to   { opacity: 1; }
+}
+
+/* 晚霞：橙红光晕 + 缓慢下落的夕阳 */
+.dusk-glow-layer {
+  background:
+    radial-gradient(ellipse 90% 45% at 50% 100%, rgba(255, 100, 80, 0.5) 0%, transparent 65%),
+    radial-gradient(circle at 80% 60%, rgba(255, 180, 130, 0.3) 0%, transparent 50%);
+  animation: glow-breathe 6s ease-in-out infinite alternate;
+}
+
+.sun-setting {
+  pointer-events: none;
+  background:
+    radial-gradient(circle 100rpx at 70% 70%, rgba(255, 220, 160, 1) 0%, rgba(255, 150, 80, 0.85) 25%, rgba(255, 100, 70, 0.35) 60%, transparent 90%);
+  animation: sun-set 12s ease-in-out infinite alternate;
+}
+
+@keyframes sun-set {
+  from { transform: translateY(-20rpx); opacity: 1; }
+  to   { transform: translateY(30rpx); opacity: 0.85; }
+}
+
+.cloud-layer {
+  opacity: 0.32;
+  background-image:
+    radial-gradient(ellipse 28% 10% at 18% 22%, rgba(255,255,255,0.95) 0%, rgba(255,255,255,0.5) 60%, transparent 100%),
+    radial-gradient(ellipse 24% 8%  at 56% 16%, rgba(255,255,255,0.85) 0%, transparent 100%),
+    radial-gradient(ellipse 26% 9%  at 88% 28%, rgba(255,255,255,0.9)  0%, transparent 100%);
+  background-size: 200% 100%;
+  background-repeat: repeat-x;
+  animation: cloud-drift var(--cloud-duration, 90s) linear infinite;
+}
+
+.cloud-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  background-image:
+    radial-gradient(ellipse 22% 7% at 30% 48%, rgba(255,255,255,0.65) 0%, transparent 100%),
+    radial-gradient(ellipse 20% 6% at 72% 58%, rgba(255,255,255,0.55) 0%, transparent 100%);
+  background-size: 200% 100%;
+  background-repeat: repeat-x;
+  animation: cloud-drift-slow calc(var(--cloud-duration, 90s) * 1.6) linear infinite reverse;
+}
+
+@keyframes cloud-drift {
+  from { background-position: 0 0; }
+  to   { background-position: -200% 0; }
+}
+
+@keyframes cloud-drift-slow {
+  from { background-position: 0 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* 雨：双层无缝下落，速度与不透明度由实时降水驱动 */
+.rain-layer::before,
+.rain-layer::after {
+  content: '';
+  position: absolute;
+  inset: -10% 0 0;
+  background-image: linear-gradient(rgba(255,255,255,0.7), rgba(255,255,255,0));
+  background-size: 4rpx 60rpx;
+  background-repeat: repeat;
+  opacity: calc(var(--rain-opacity, 0.45) * 1);
+  transform: skewX(-12deg);
+  animation: rain-fall var(--rain-duration, 0.55s) linear infinite;
+}
+
+.rain-layer::after {
+  background-size: 3rpx 40rpx;
+  opacity: calc(var(--rain-opacity, 0.3) * 0.6);
+  animation-duration: calc(var(--rain-duration, 0.55s) * 0.75);
+}
+
+.rain-layer.heavy::before {
+  background-size: 5rpx 36rpx;
+}
+
+.rain-layer.heavy::after {
+  background-size: 4rpx 28rpx;
+}
+
+@keyframes rain-fall {
+  from { background-position: 0 0; }
+  to   { background-position: 0 60rpx; }
+}
+
+/* 雪：双层飘落，速度受风速影响 */
+.snow-layer::before,
+.snow-layer::after {
+  content: '';
+  position: absolute;
+  inset: -10% 0 0;
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,0.95) 0 4rpx, transparent 5rpx),
+    radial-gradient(circle, rgba(255,255,255,0.75) 0 3rpx, transparent 4rpx);
+  background-size: 140rpx 140rpx, 220rpx 220rpx;
+  opacity: 0.55;
+  animation: snow-fall var(--snow-duration, 12s) linear infinite;
+}
+
+.snow-layer::after {
+  background-size: 180rpx 180rpx, 260rpx 260rpx;
+  opacity: 0.35;
+  animation-duration: calc(var(--snow-duration, 12s) * 1.5);
+  animation-name: snow-fall-alt;
+}
+
+@keyframes snow-fall {
+  from { background-position: 0 0, 0 0; }
+  to   { background-position: 30rpx 140rpx, -30rpx 220rpx; }
+}
+
+@keyframes snow-fall-alt {
+  from { background-position: 0 0, 0 0; }
+  to   { background-position: -40rpx 180rpx, 40rpx 260rpx; }
+}
+
+/* 雾：缓慢左右流动 + 呼吸 */
+.fog-layer {
+  background: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.4) 45%, rgba(255,255,255,0.2) 100%);
+  animation: fog-drift 14s ease-in-out infinite alternate;
+}
+
+@keyframes fog-drift {
+  from { transform: translateX(-6%); opacity: 0.65; }
+  to   { transform: translateX(6%);  opacity: 1; }
+}
+
+/* 星空：闪烁 */
+.stars-layer {
+  background-image:
+    radial-gradient(circle, rgba(255,255,255,0.95) 0 3rpx, transparent 4rpx),
+    radial-gradient(circle, rgba(255,255,255,0.7)  0 2rpx, transparent 3rpx);
+  background-size: 160rpx 160rpx, 220rpx 220rpx;
+  animation: stars-twinkle 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes stars-twinkle {
+  from { opacity: 0.25; }
+  to   { opacity: 0.55; }
+}
+
+/* 月亮：夜晚柔和光晕 */
+.moon-layer {
+  background:
+    radial-gradient(circle at 80% 14%, rgba(255, 250, 230, 0.95) 0%, rgba(255, 250, 230, 0.6) 4%, rgba(255, 250, 230, 0.18) 8%, transparent 20%);
+  animation: moon-glow 8s ease-in-out infinite alternate;
+}
+
+@keyframes moon-glow {
+  from { opacity: 0.85; }
+  to   { opacity: 1; }
+}
+
+/* 闪电：短促双闪 */
+.lightning-layer {
+  background: rgba(255, 255, 255, 0.9);
+  opacity: 0;
+  animation: lightning-flash 8s ease-out infinite;
+}
+
+@keyframes lightning-flash {
+  0%, 90%, 100% { opacity: 0; }
+  91% { opacity: 0.55; }
+  92% { opacity: 0; }
+  94% { opacity: 0.35; }
+  95% { opacity: 0; }
+}

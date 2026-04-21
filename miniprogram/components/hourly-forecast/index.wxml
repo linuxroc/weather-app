@@ -1,0 +1,22 @@
+<view class="card hourly-card">
+  <view class="section-title">24小时预报</view>
+  <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hourly-scroll">
+    <view class="hourly-body" style="width: {{listWidth}}rpx;">
+      <view
+        class="temp-chart"
+        style="width: {{listWidth}}rpx; height: {{chartH}}rpx; background-image: {{chartBg}};"
+      ></view>
+      <view class="hourly-list">
+        <view wx:for="{{items}}" wx:key="fxTime" class="hourly-item">
+          <view class="hourly-time">{{index === 0 ? '现在' : item.timeLabel}}</view>
+          <weather-icon theme="{{item.theme}}" size="{{52}}" />
+          <view class="hourly-pop" wx:if="{{item.pop > 0}}">
+            <view class="pop-dot"></view>
+            <view class="pop-text">{{item.pop}}%</view>
+          </view>
+          <view wx:else class="hourly-pop-placeholder"></view>
+        </view>
+      </view>
+    </view>
+  </scroll-view>
+</view>

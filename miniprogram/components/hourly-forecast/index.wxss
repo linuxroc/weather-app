@@ -1,0 +1,109 @@
+.hourly-card {
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.hourly-card .section-title {
+  margin-bottom: 24rpx;
+  color: #1f2a44;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+
+.hourly-scroll {
+  width: 100%;
+  white-space: nowrap;
+}
+
+.hourly-body {
+  padding: 4rpx 0 8rpx;
+}
+
+.temp-chart {
+  display: block;
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+  background-position: center;
+}
+
+.hourly-list {
+  display: flex;
+  gap: 14rpx;
+  width: max-content;
+  margin-top: 8rpx;
+}
+
+.hourly-item {
+  width: 132rpx;
+  padding: 18rpx 14rpx;
+  border-radius: 24rpx;
+  background: linear-gradient(180deg, rgba(255,255,255,0.6) 0%, rgba(240, 245, 255, 0.8) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.hourly-item:first-child {
+  background: linear-gradient(180deg, rgba(63, 124, 255, 0.12) 0%, rgba(63, 124, 255, 0.25) 100%);
+}
+
+.hourly-time {
+  font-size: 24rpx;
+  line-height: 1.2;
+  color: #4d5a74;
+  font-weight: 600;
+  letter-spacing: 0.5rpx;
+  margin-bottom: 10rpx;
+}
+
+.hourly-item:first-child .hourly-time {
+  color: #2752b6;
+}
+
+.hourly-pop,
+.hourly-pop-placeholder {
+  margin-top: 12rpx;
+  min-height: 28rpx;
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.pop-dot {
+  width: 10rpx;
+  height: 10rpx;
+  border-radius: 50%;
+  background: #3f7cff;
+}
+
+.pop-text {
+  font-size: 22rpx;
+  color: #3f7cff;
+  font-weight: 600;
+}
+
+/* 暗模式 */
+.theme-dark .hourly-card {
+  background: rgba(30, 38, 58, 0.78) !important;
+}
+
+.theme-dark .hourly-card .section-title {
+  color: #f0f3f8;
+}
+
+.theme-dark .hourly-item {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.theme-dark .hourly-item:first-child {
+  background: rgba(63, 124, 255, 0.25);
+}
+
+.theme-dark .hourly-time {
+  color: #c8d0e0;
+}
+
+.theme-dark .hourly-item:first-child .hourly-time {
+  color: #b7d0ff;
+}

@@ -1,0 +1,24 @@
+<view class="bg-root" style="background: linear-gradient(180deg, {{theme.gradient[0]}}, {{theme.gradient[1]}}{{theme.gradient[2] ? ', ' + theme.gradient[2] : ''}}); --cloud-duration: {{theme.cloudDuration}}; --rain-duration: {{theme.rainDuration}}; --rain-opacity: {{theme.rainOpacity}}; --snow-duration: {{theme.snowDuration}};">
+  <view wx:if="{{theme.overlay === 'sun'}}" class="sun-layer"></view>
+  <block wx:if="{{theme.overlay === 'dawn'}}">
+    <view class="dawn-glow-layer"></view>
+    <view class="sun-rising"></view>
+    <view class="cloud-layer dim"></view>
+  </block>
+  <block wx:if="{{theme.overlay === 'dusk'}}">
+    <view class="dusk-glow-layer"></view>
+    <view class="sun-setting"></view>
+    <view class="cloud-layer dim"></view>
+  </block>
+  <view wx:if="{{theme.overlay === 'cloud'}}" class="cloud-layer"></view>
+  <view wx:if="{{theme.overlay === 'rain'}}" class="rain-layer light"></view>
+  <view wx:if="{{theme.overlay === 'rain_heavy'}}" class="rain-layer heavy"></view>
+  <block wx:if="{{theme.overlay === 'thunder'}}">
+    <view class="rain-layer heavy"></view>
+    <view class="lightning-layer"></view>
+  </block>
+  <view wx:if="{{theme.overlay === 'snow'}}" class="snow-layer"></view>
+  <view wx:if="{{theme.overlay === 'fog'}}" class="fog-layer"></view>
+  <view wx:if="{{theme.overlay === 'stars'}}" class="stars-layer"></view>
+  <view wx:if="{{theme.overlay === 'stars'}}" class="moon-layer"></view>
+</view>

@@ -1,0 +1,17 @@
+<view class="card daily-card">
+  <view class="section-title">7日预报</view>
+  <view wx:for="{{items}}" wx:key="fxDate" class="daily-item">
+    <view class="daily-date">{{item.dateLabel}}</view>
+    <view class="daily-icon-wrap">
+      <weather-icon theme="{{item.dayTheme}}" size="{{56}}" />
+      <view class="daily-text">{{item.textDay}}</view>
+    </view>
+    <view class="daily-range">
+      <view class="daily-temp-lo">{{item.tempMin}}°</view>
+      <view class="daily-bar">
+        <view class="daily-bar-fill" style="left: {{item.barOffset}}%; width: {{item.barWidth}}%;"></view>
+      </view>
+      <view class="daily-temp-hi">{{item.tempMax}}°</view>
+    </view>
+  </view>
+</view>
