@@ -83,7 +83,7 @@ Page({
     this.destroyed = false
     const themeMode = (app && app.globalData && app.globalData.themeMode) || 'light'
     this.safeSetData({ themeMode })
-    this.refreshCurrentSource()
+    this.loadEntryWeather()
   },
 
   onHide() {
@@ -96,7 +96,7 @@ Page({
   },
 
   onPullDownRefresh() {
-    const task = this.refreshCurrentSource()
+    const task = this.loadByLocation()
 
     Promise.resolve(task).finally(() => {
       wx.stopPullDownRefresh()
@@ -105,11 +105,12 @@ Page({
 
   handleRefresh() {
     this.safeSetData({ refreshing: true })
-    const task = this.refreshCurrentSource()
+    const task = this.loadByLocation()
     Promise.resolve(task).finally(() => {
       setTimeout(() => this.safeSetData({ refreshing: false }), 350)
     })
   },
+
 
   onShareAppMessage() {
     const cityName = this.data.weather?.location?.name || '天气'
@@ -118,9 +119,7 @@ Page({
       title: `${cityName}天气`,
       path: '/pages/index/index'
     }
-  },
-
-  safeSetData(payload) {
+  },  safeSetData(payload) {
     if (this.destroyed) {
       return
     }
@@ -349,6 +348,19 @@ Page({
     })
   },
 
+  loadEntryWeather() {
+    const selectedCity = app && app.globalData ? app.globalData.selectedCity : null
+
+    if (selectedCity) {
+      if (app && app.globalData) app.globalData.selectedCity = null
+      this.safeSetData({ usingCurrentLocation: false })
+      this.applyCachedIfAvailable(selectedCity.lat, selectedCity.lon)
+      return this.loadWeather({ lat: selectedCity.lat, lon: selectedCity.lon })
+    }
+
+    return this.loadByLocation()
+  },
+
   refreshCurrentSource() {
     const city = getCurrentCity()
 
@@ -399,20 +411,31 @@ Page({
   },
 
   handleChooseCity() {
+    if (app && app.globalData) app.globalData.selectedCity = null
     wx.navigateTo({
       url: '/pages/city/index'
     })
   },
 
   handleRetry() {
-    this.refreshCurrentSource()
+    if (this.data.usingCurrentLocation) {
+      this.loadByLocation()
+      return
+    }
+
+    const city = getCurrentCity()
+    if (city) {
+      this.refreshCurrentSource()
+      return
+    }
+
+    this.loadByLocation()
   },
+
 
   handleOpenSettings() {
     wx.openSetting()
-  },
-
-  async loadByLocation() {
+  },  async loadByLocation() {
     const showLoading = !this.data.weather
     this.safeSetData({
       loading: showLoading,

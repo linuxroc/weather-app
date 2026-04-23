@@ -119,12 +119,14 @@ Page({
     addSavedCity(city)
     setCurrentCity(city)
     addHistoryCity(city)
+    if (app && app.globalData) app.globalData.selectedCity = city
     wx.navigateBack()
   },
 
   handleSelectSaved(event) {
     const city = event.currentTarget.dataset.city
     setCurrentCity(city)
+    if (app && app.globalData) app.globalData.selectedCity = city
     wx.navigateBack()
   },
 
@@ -144,6 +146,7 @@ Page({
 
   handleUseLocation() {
     clearCurrentCity()
+    if (app && app.globalData) app.globalData.selectedCity = null
     wx.navigateBack()
   }
 })
