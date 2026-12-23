@@ -61,10 +61,15 @@ export async function getIndices({ lat, lon, env }) {
   return data.daily || []
 }
 
+// Workers 运行在 UTC，直接取本地日期会让北京时间 0~8 点拿到前一天的日出日落和月相，
+// 所以按北京时间（UTC+8）计算日期。
+const CN_OFFSET_MS = 8 * 60 * 60 * 1000
+
 function ymd(d = new Date()) {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
+  const cn = new Date(d.getTime() + CN_OFFSET_MS)
+  const y = cn.getUTCFullYear()
+  const m = String(cn.getUTCMonth() + 1).padStart(2, '0')
+  const day = String(cn.getUTCDate()).padStart(2, '0')
   return `${y}${m}${day}`
 }
 

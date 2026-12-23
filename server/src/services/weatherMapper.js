@@ -36,6 +36,7 @@ function mapNow(now, airNow) {
     windSpeed: Number(now?.windSpeed || 0),
     pressure: Number(now?.pressure || 0),
     vis: Number(now?.vis || 0),
+    precip: Number(now?.precip || 0),
     code,
     theme: mapWeatherCode(code),
     isDay: !String(now?.icon || '').startsWith('15'),
