@@ -1,70 +1,109 @@
+const { getSunClock } = require('./time')
+
+// 背景渐变（自上而下）+ 卡片磨砂底色，参考 iOS 天气配色。
+// card 为叠加在动态背景上的半透明底色，配合 backdrop-filter 形成磨砂材质。
+const NIGHT_CARD = 'rgba(255, 255, 255, 0.08)'
+
 const themeMap = {
   sunny: {
-    name: 'sunny',
-    gradient: ['#4facfe', '#00f2fe'],
+    gradient: ['#2F78D0', '#4C97E0', '#7DB8EC'],
+    card: 'rgba(16, 64, 132, 0.26)',
     overlay: 'sun'
   },
   clear_night: {
-    name: 'clear_night',
-    gradient: ['#0c1736', '#243d6e'],
+    gradient: ['#0A1330', '#15224A', '#24345E'],
+    card: 'rgba(120, 140, 200, 0.12)',
     overlay: 'stars'
   },
   dawn_glow: {
-    name: 'dawn_glow',
-    gradient: ['#ffb199', '#ff6b9d', '#c86dd7'],
+    gradient: ['#4F6FA8', '#B38AA6', '#F0A57E'],
+    card: 'rgba(60, 50, 90, 0.22)',
     overlay: 'dawn'
   },
   dusk_glow: {
-    name: 'dusk_glow',
-    gradient: ['#ff7e5f', '#feb47b', '#ffc796'],
+    gradient: ['#3B4F86', '#A66F86', '#E8936B'],
+    card: 'rgba(50, 40, 80, 0.24)',
     overlay: 'dusk'
   },
   cloudy: {
-    name: 'cloudy',
-    gradient: ['#89a7d8', '#c3d3ee'],
+    gradient: ['#5B7FA8', '#7E9DC0', '#A3BCD6'],
+    card: 'rgba(30, 55, 90, 0.24)',
     overlay: 'cloud'
   },
   cloudy_night: {
-    name: 'cloudy_night',
-    gradient: ['#2c3e60', '#566b91'],
+    gradient: ['#1B2333', '#2C3850', '#43516B'],
+    card: NIGHT_CARD,
     overlay: 'cloud'
   },
   overcast: {
-    name: 'overcast',
-    gradient: ['#6b7c93', '#98a6b8'],
+    gradient: ['#5F6E80', '#7D8B9C', '#9AA6B4'],
+    card: 'rgba(30, 40, 55, 0.22)',
+    overlay: 'fog'
+  },
+  overcast_night: {
+    gradient: ['#1C222B', '#2B333F', '#3D4654'],
+    card: NIGHT_CARD,
     overlay: 'fog'
   },
   light_rain: {
-    name: 'light_rain',
-    gradient: ['#5b86e5', '#7f7fd5'],
+    gradient: ['#46596F', '#5F7389', '#7A8DA2'],
+    card: 'rgba(20, 30, 45, 0.25)',
+    overlay: 'rain'
+  },
+  light_rain_night: {
+    gradient: ['#161D27', '#232D3A', '#36414F'],
+    card: NIGHT_CARD,
     overlay: 'rain'
   },
   heavy_rain: {
-    name: 'heavy_rain',
-    gradient: ['#314755', '#26a0da'],
+    gradient: ['#2E3B4A', '#425264', '#5A6A7C'],
+    card: 'rgba(10, 18, 28, 0.28)',
+    overlay: 'rain_heavy'
+  },
+  heavy_rain_night: {
+    gradient: ['#10151C', '#1B232D', '#2A3440'],
+    card: NIGHT_CARD,
     overlay: 'rain_heavy'
   },
   thunderstorm: {
-    name: 'thunderstorm',
-    gradient: ['#232526', '#414345'],
+    gradient: ['#1E2128', '#2E333D', '#454B57'],
+    card: 'rgba(255, 255, 255, 0.06)',
     overlay: 'thunder'
   },
   snow: {
-    name: 'snow',
-    gradient: ['#c9d6ff', '#e2e2e2'],
+    gradient: ['#6F86A0', '#8EA3BA', '#B2C2D3'],
+    card: 'rgba(30, 50, 75, 0.22)',
+    overlay: 'snow'
+  },
+  snow_night: {
+    gradient: ['#1E2836', '#2F3C4D', '#455366'],
+    card: NIGHT_CARD,
     overlay: 'snow'
   },
   fog: {
-    name: 'fog',
-    gradient: ['#7f8c8d', '#bdc3c7'],
+    gradient: ['#6E7882', '#8B949D', '#A9B0B7'],
+    card: 'rgba(30, 35, 42, 0.22)',
+    overlay: 'fog'
+  },
+  fog_night: {
+    gradient: ['#1F2327', '#2E3338', '#41474D'],
+    card: NIGHT_CARD,
     overlay: 'fog'
   },
   haze: {
-    name: 'haze',
-    gradient: ['#8e9eab', '#eef2f3'],
+    gradient: ['#7A7462', '#97907B', '#B5AD95'],
+    card: 'rgba(50, 42, 25, 0.22)',
+    overlay: 'fog'
+  },
+  haze_night: {
+    gradient: ['#25231D', '#36332A', '#4A463A'],
+    card: NIGHT_CARD,
     overlay: 'fog'
   }
 }
+
+// 晴天的夜间版本叫 clear_night，其余天气统一用 `${key}_night`
+const NIGHT_KEY = { sunny: 'clear_night' }
 
 function clamp(n, min, max) {
   return Math.max(min, Math.min(max, n))
@@ -76,24 +115,11 @@ function pickWindScale(now) {
   return parseInt(tail, 10) || 0
 }
 
-function isoToMinutes(iso) {
-  if (!iso || typeof iso !== 'string') return null
-  const match = iso.match(/T(\d{2}):(\d{2})/)
-  if (!match) return null
-  return parseInt(match[1], 10) * 60 + parseInt(match[2], 10)
-}
-
-function getTimePhase(astro) {
-  if (!astro) return null
-  const sunriseMin = isoToMinutes(astro.sunrise)
-  const sunsetMin = isoToMinutes(astro.sunset)
-  if (sunriseMin === null && sunsetMin === null) return null
-
-  const now = new Date()
-  const nowMin = now.getHours() * 60 + now.getMinutes()
-
-  if (sunriseMin !== null && Math.abs(nowMin - sunriseMin) <= 45) return 'dawn'
-  if (sunsetMin !== null && Math.abs(nowMin - sunsetMin) <= 45) return 'dusk'
+// 朝霞 / 晚霞：日出、日落前后 45 分钟
+function getTimePhase(sun) {
+  if (!sun) return null
+  if (Math.abs(sun.cur - sun.rise) <= 45) return 'dawn'
+  if (Math.abs(sun.cur - sun.set) <= 45) return 'dusk'
   return null
 }
 
@@ -101,24 +127,25 @@ function shouldApplyGlow(themeKey) {
   return themeKey === 'sunny' || themeKey === 'cloudy'
 }
 
-function getWeatherTheme(now = {}, astro = null) {
-  const isDay = now.isDay !== false
-  const themeKey = now.theme || 'cloudy'
-
-  const timePhase = getTimePhase(astro)
-
-  let base
-  if (shouldApplyGlow(themeKey) && timePhase === 'dawn') {
-    base = themeMap.dawn_glow
-  } else if (shouldApplyGlow(themeKey) && timePhase === 'dusk') {
-    base = themeMap.dusk_glow
-  } else if (themeKey === 'sunny' && !isDay) {
-    base = themeMap.clear_night
-  } else if (themeKey === 'cloudy' && !isDay) {
-    base = themeMap.cloudy_night
-  } else {
-    base = themeMap[themeKey] || themeMap.cloudy
+function resolveThemeKey(themeKey, isDay, timePhase) {
+  if (shouldApplyGlow(themeKey) && timePhase === 'dawn') return 'dawn_glow'
+  if (shouldApplyGlow(themeKey) && timePhase === 'dusk') return 'dusk_glow'
+  if (!isDay) {
+    const nightKey = NIGHT_KEY[themeKey] || `${themeKey}_night`
+    if (themeMap[nightKey]) return nightKey
   }
+  return themeMap[themeKey] ? themeKey : 'cloudy'
+}
+
+function getWeatherTheme(now = {}, astro = null) {
+  // 后端的 isDay 只对晴/多云等有夜间图标的天气准确（雨雪雾的图标代码不分昼夜），
+  // 有日出日落数据时以它为准。
+  const sun = getSunClock(astro)
+  const isDay = sun ? sun.cur >= sun.rise && sun.cur < sun.set : now.isDay !== false
+  const themeKey = now.theme || 'cloudy'
+  const timePhase = getTimePhase(sun)
+  const name = resolveThemeKey(themeKey, isDay, timePhase)
+  const base = themeMap[name]
 
   const wind = pickWindScale(now)
   const cloudSpeed = clamp(120 - wind * 12, 30, 140)
@@ -127,6 +154,7 @@ function getWeatherTheme(now = {}, astro = null) {
 
   return {
     ...base,
+    name,
     isDay,
     timePhase: timePhase || '',
     cloudDuration: `${cloudSpeed}s`,

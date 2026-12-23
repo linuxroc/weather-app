@@ -2,6 +2,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
+  transition: background-color 0.6s ease;
 }
 
 .sun-layer,
@@ -23,8 +24,8 @@
 /* 太阳光晕：呼吸式脉动 */
 .sun-layer {
   background:
-    radial-gradient(circle at 78% 16%, rgba(255, 240, 180, 0.55) 0%, rgba(255, 200, 110, 0.2) 22%, transparent 48%),
-    radial-gradient(circle at 78% 16%, rgba(255, 255, 255, 0.7) 0%, transparent 14%);
+    radial-gradient(circle at 80% 8%, rgba(255, 250, 225, 0.45) 0%, rgba(255, 230, 170, 0.14) 24%, transparent 50%),
+    radial-gradient(circle at 80% 8%, rgba(255, 255, 255, 0.5) 0%, transparent 12%);
   animation: sun-pulse 6s ease-in-out infinite alternate;
 }
 
@@ -117,37 +118,50 @@
   to   { background-position: -200% 0; }
 }
 
-/* 雨：双层无缝下落，速度与不透明度由实时降水驱动 */
+/* 雨：两层随机雨丝平铺（近层粗快、远层细慢），沿雨丝方向斜向下落；
+   速度与不透明度由实时降水驱动 */
 .rain-layer::before,
 .rain-layer::after {
   content: '';
   position: absolute;
-  inset: -10% 0 0;
-  background-image: linear-gradient(rgba(255,255,255,0.7), rgba(255,255,255,0));
-  background-size: 4rpx 60rpx;
+  inset: 0;
   background-repeat: repeat;
-  opacity: calc(var(--rain-opacity, 0.45) * 1);
-  transform: skewX(-12deg);
-  animation: rain-fall var(--rain-duration, 0.55s) linear infinite;
+}
+
+.rain-layer::before {
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22160%22%20height%3D%22240%22%20viewBox%3D%220%200%20160%20240%22%3E%3Cg%20stroke%3D%22%23fff%22%20stroke-width%3D%221.4%22%20stroke-linecap%3D%22round%22%3E%3Cline%20x1%3D%22145.9%22%20y1%3D%2265.1%22%20x2%3D%22142.9%22%20y2%3D%2283.1%22%20stroke-opacity%3D%220.40%22%2F%3E%3Cline%20x1%3D%2287.1%22%20y1%3D%2271.4%22%20x2%3D%2282.9%22%20y2%3D%2296.7%22%20stroke-opacity%3D%220.54%22%2F%3E%3Cline%20x1%3D%2288.6%22%20y1%3D%22146.1%22%20x2%3D%2284.4%22%20y2%3D%22171.6%22%20stroke-opacity%3D%220.51%22%2F%3E%3Cline%20x1%3D%2243.1%22%20y1%3D%2280.5%22%20x2%3D%2238.7%22%20y2%3D%22106.7%22%20stroke-opacity%3D%220.53%22%2F%3E%3Cline%20x1%3D%2214.3%22%20y1%3D%22146.3%22%20x2%3D%2210.2%22%20y2%3D%22171.3%22%20stroke-opacity%3D%220.47%22%2F%3E%3Cline%20x1%3D%22128.8%22%20y1%3D%2227.6%22%20x2%3D%22124.3%22%20y2%3D%2254.9%22%20stroke-opacity%3D%220.48%22%2F%3E%3Cline%20x1%3D%22110.8%22%20y1%3D%22136.4%22%20x2%3D%22106.3%22%20y2%3D%22163.6%22%20stroke-opacity%3D%220.49%22%2F%3E%3Cline%20x1%3D%22144.1%22%20y1%3D%2279.8%22%20x2%3D%22139.6%22%20y2%3D%22106.9%22%20stroke-opacity%3D%220.43%22%2F%3E%3Cline%20x1%3D%2256.8%22%20y1%3D%2234.0%22%20x2%3D%2252.4%22%20y2%3D%2260.4%22%20stroke-opacity%3D%220.42%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 320rpx 480rpx;
+  opacity: calc(0.45 + var(--rain-opacity, 0.45) * 0.55);
+  animation: rain-fall-near calc(var(--rain-duration, 0.55s) * 4) linear infinite;
 }
 
 .rain-layer::after {
-  background-size: 3rpx 40rpx;
-  opacity: calc(var(--rain-opacity, 0.3) * 0.6);
-  animation-duration: calc(var(--rain-duration, 0.55s) * 0.75);
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22110%22%20height%3D%22170%22%20viewBox%3D%220%200%20110%20170%22%3E%3Cg%20stroke%3D%22%23fff%22%20stroke-width%3D%221%22%20stroke-linecap%3D%22round%22%3E%3Cline%20x1%3D%2234.7%22%20y1%3D%22145.8%22%20x2%3D%2232.6%22%20y2%3D%22158.4%22%20stroke-opacity%3D%220.31%22%2F%3E%3Cline%20x1%3D%2295.3%22%20y1%3D%2210.9%22%20x2%3D%2292.9%22%20y2%3D%2225.3%22%20stroke-opacity%3D%220.25%22%2F%3E%3Cline%20x1%3D%2257.0%22%20y1%3D%2266.3%22%20x2%3D%2254.8%22%20y2%3D%2279.7%22%20stroke-opacity%3D%220.24%22%2F%3E%3Cline%20x1%3D%2210.3%22%20y1%3D%2257.0%22%20x2%3D%227.7%22%20y2%3D%2272.5%22%20stroke-opacity%3D%220.27%22%2F%3E%3Cline%20x1%3D%22100.2%22%20y1%3D%2280.3%22%20x2%3D%2297.8%22%20y2%3D%2294.3%22%20stroke-opacity%3D%220.23%22%2F%3E%3Cline%20x1%3D%2233.5%22%20y1%3D%2258.0%22%20x2%3D%2231.5%22%20y2%3D%2270.4%22%20stroke-opacity%3D%220.28%22%2F%3E%3Cline%20x1%3D%2259.3%22%20y1%3D%2296.6%22%20x2%3D%2257.3%22%20y2%3D%22108.6%22%20stroke-opacity%3D%220.25%22%2F%3E%3Cline%20x1%3D%2251.9%22%20y1%3D%22131.9%22%20x2%3D%2249.4%22%20y2%3D%22147.4%22%20stroke-opacity%3D%220.33%22%2F%3E%3Cline%20x1%3D%2257.8%22%20y1%3D%2278.9%22%20x2%3D%2255.5%22%20y2%3D%2292.7%22%20stroke-opacity%3D%220.34%22%2F%3E%3Cline%20x1%3D%2245.6%22%20y1%3D%22108.5%22%20x2%3D%2243.0%22%20y2%3D%22124.1%22%20stroke-opacity%3D%220.25%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 220rpx 340rpx;
+  opacity: calc(0.35 + var(--rain-opacity, 0.45) * 0.4);
+  animation: rain-fall-far calc(var(--rain-duration, 0.55s) * 6) linear infinite;
 }
 
+/* 大雨：雨丝更密 */
 .rain-layer.heavy::before {
-  background-size: 5rpx 36rpx;
+  background-size: 240rpx 360rpx;
+  animation-name: rain-fall-heavy;
 }
 
-.rain-layer.heavy::after {
-  background-size: 4rpx 28rpx;
-}
-
-@keyframes rain-fall {
+/* 每个周期位移恰好为整数个图块，循环无缝 */
+@keyframes rain-fall-near {
   from { background-position: 0 0; }
-  to   { background-position: 0 60rpx; }
+  to   { background-position: -320rpx 1920rpx; }
+}
+
+@keyframes rain-fall-heavy {
+  from { background-position: 0 0; }
+  to   { background-position: -240rpx 1440rpx; }
+}
+
+@keyframes rain-fall-far {
+  from { background-position: 0 0; }
+  to   { background-position: -220rpx 1360rpx; }
 }
 
 /* 雪：双层飘落，速度受风速影响 */
@@ -183,6 +197,8 @@
 
 /* 雾：缓慢左右流动 + 呼吸 */
 .fog-layer {
+  left: -10%;
+  right: -10%;
   background: linear-gradient(180deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0.4) 45%, rgba(255,255,255,0.2) 100%);
   animation: fog-drift 14s ease-in-out infinite alternate;
 }
@@ -192,18 +208,26 @@
   to   { transform: translateX(6%);  opacity: 1; }
 }
 
-/* 星空：闪烁 */
+/* 星空：两层随机星点，错相闪烁 */
 .stars-layer {
-  background-image:
-    radial-gradient(circle, rgba(255,255,255,0.95) 0 3rpx, transparent 4rpx),
-    radial-gradient(circle, rgba(255,255,255,0.7)  0 2rpx, transparent 3rpx);
-  background-size: 160rpx 160rpx, 220rpx 220rpx;
-  animation: stars-twinkle 3.6s ease-in-out infinite alternate;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22200%22%20height%3D%22260%22%20viewBox%3D%220%200%20200%20260%22%3E%3Cg%20fill%3D%22%23fff%22%3E%3Ccircle%20cx%3D%22117.0%22%20cy%3D%2291.8%22%20r%3D%220.67%22%20fill-opacity%3D%220.87%22%2F%3E%3Ccircle%20cx%3D%22174.0%22%20cy%3D%2230.4%22%20r%3D%220.58%22%20fill-opacity%3D%220.61%22%2F%3E%3Ccircle%20cx%3D%2232.1%22%20cy%3D%2221.9%22%20r%3D%220.78%22%20fill-opacity%3D%220.76%22%2F%3E%3Ccircle%20cx%3D%2230.3%22%20cy%3D%22119.0%22%20r%3D%220.61%22%20fill-opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%22175.4%22%20cy%3D%22230.0%22%20r%3D%221.54%22%20fill-opacity%3D%220.84%22%2F%3E%3Ccircle%20cx%3D%2256.0%22%20cy%3D%224.7%22%20r%3D%220.52%22%20fill-opacity%3D%220.35%22%2F%3E%3Ccircle%20cx%3D%22122.9%22%20cy%3D%2261.2%22%20r%3D%220.97%22%20fill-opacity%3D%220.80%22%2F%3E%3Ccircle%20cx%3D%2248.7%22%20cy%3D%22227.8%22%20r%3D%220.61%22%20fill-opacity%3D%220.93%22%2F%3E%3Ccircle%20cx%3D%2225.2%22%20cy%3D%22127.3%22%20r%3D%220.50%22%20fill-opacity%3D%220.76%22%2F%3E%3Ccircle%20cx%3D%22182.7%22%20cy%3D%227.4%22%20r%3D%220.72%22%20fill-opacity%3D%220.98%22%2F%3E%3Ccircle%20cx%3D%22112.8%22%20cy%3D%22175.9%22%20r%3D%220.58%22%20fill-opacity%3D%220.49%22%2F%3E%3Ccircle%20cx%3D%22112.6%22%20cy%3D%2215.4%22%20r%3D%221.20%22%20fill-opacity%3D%220.81%22%2F%3E%3Ccircle%20cx%3D%2299.6%22%20cy%3D%2210.4%22%20r%3D%220.63%22%20fill-opacity%3D%220.43%22%2F%3E%3Ccircle%20cx%3D%22136.8%22%20cy%3D%22230.6%22%20r%3D%220.54%22%20fill-opacity%3D%220.91%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 400rpx 520rpx;
+  animation: stars-twinkle 4s ease-in-out infinite alternate;
+}
+
+.stars-layer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22150%22%20height%3D%22190%22%20viewBox%3D%220%200%20150%20190%22%3E%3Cg%20fill%3D%22%23fff%22%3E%3Ccircle%20cx%3D%22146.9%22%20cy%3D%22179.5%22%20r%3D%220.92%22%20fill-opacity%3D%220.51%22%2F%3E%3Ccircle%20cx%3D%22108.2%22%20cy%3D%22166.1%22%20r%3D%220.62%22%20fill-opacity%3D%220.61%22%2F%3E%3Ccircle%20cx%3D%22131.5%22%20cy%3D%22105.9%22%20r%3D%220.78%22%20fill-opacity%3D%220.83%22%2F%3E%3Ccircle%20cx%3D%2250.9%22%20cy%3D%22136.9%22%20r%3D%220.61%22%20fill-opacity%3D%220.55%22%2F%3E%3Ccircle%20cx%3D%22145.9%22%20cy%3D%22186.9%22%20r%3D%221.22%22%20fill-opacity%3D%220.95%22%2F%3E%3Ccircle%20cx%3D%2231.1%22%20cy%3D%22122.0%22%20r%3D%220.59%22%20fill-opacity%3D%220.71%22%2F%3E%3Ccircle%20cx%3D%22114.6%22%20cy%3D%22177.9%22%20r%3D%220.62%22%20fill-opacity%3D%220.64%22%2F%3E%3Ccircle%20cx%3D%2226.3%22%20cy%3D%22125.2%22%20r%3D%220.88%22%20fill-opacity%3D%220.68%22%2F%3E%3Ccircle%20cx%3D%22112.5%22%20cy%3D%2269.4%22%20r%3D%220.53%22%20fill-opacity%3D%220.54%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E");
+  background-size: 300rpx 380rpx;
+  background-position: 90rpx 140rpx;
+  animation: stars-twinkle 5.5s ease-in-out infinite alternate-reverse;
 }
 
 @keyframes stars-twinkle {
-  from { opacity: 0.25; }
-  to   { opacity: 0.55; }
+  from { opacity: 0.45; }
+  to   { opacity: 0.9; }
 }
 
 /* 月亮：夜晚柔和光晕 */
@@ -220,7 +244,7 @@
 
 /* 闪电：短促双闪 */
 .lightning-layer {
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.6);
   opacity: 0;
   animation: lightning-flash 8s ease-out infinite;
 }

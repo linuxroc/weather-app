@@ -1,13 +1,15 @@
 <view class="drawer-mask {{visible ? 'show' : ''}}" bindtap="close">
   <view class="drawer-sheet {{visible ? 'show' : ''}}" catchtap="stop">
-    <view class="drawer-handle"></view>
-    <view wx:if="{{item}}" class="drawer-body">
-      <view class="drawer-head">
-        <view class="drawer-title">{{item.label}}</view>
-        <view wx:if="{{item.level}}" class="drawer-level">{{item.level}}</view>
-      </view>
-      <view class="drawer-text">{{item.text}}</view>
+    <view class="drawer-grabber"></view>
+    <view class="drawer-bar">
+      <view class="drawer-title">{{item.label}}</view>
+      <view class="drawer-done" hover-class="drawer-done-hover" bindtap="close">完成</view>
     </view>
-    <view class="drawer-close" bindtap="close">关闭</view>
+    <view wx:if="{{item}}" class="drawer-body">
+      <view wx:if="{{item.level}}" class="drawer-level">{{item.level}}</view>
+      <view class="drawer-group">
+        <text class="drawer-text" user-select>{{item.text}}</text>
+      </view>
+    </view>
   </view>
 </view>

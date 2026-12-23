@@ -1,197 +1,295 @@
-<view class="container page-root theme-{{themeMode}}">
+<view class="page-root" style="--card-bg: {{theme.card}};">
   <dynamic-bg theme="{{theme}}" />
 
-  <view wx:if="{{loading}}" class="skeleton-wrap">
-    <view class="skeleton-hero">
-      <view class="skel-line w-40"></view>
-      <view class="skel-line w-30 mt-16"></view>
-      <view class="skel-temp mt-40"></view>
-      <view class="skel-line w-60 mt-24"></view>
-      <view class="skel-tags mt-28">
-        <view class="skel-pill"></view>
-        <view class="skel-pill"></view>
-        <view class="skel-pill"></view>
-      </view>
-    </view>
+  <!-- 导航栏区域：滚过大标题后显示紧凑标题 -->
+  <view
+    class="nav-compact {{collapsed && hero ? 'show' : ''}}"
+    style="top: {{layout.statusBarHeight}}px; height: {{layout.navHeight - layout.statusBarHeight}}px; left: {{layout.sideInset}}px; right: {{layout.sideInset}}px;"
+  >
+    <view class="nav-compact-title">{{hero.title}}</view>
+    <view class="nav-compact-sub">{{hero.tempText}} | {{hero.condition}}</view>
+  </view>
 
-    <view class="skeleton-row">
-      <view class="skel-hourly"></view>
-      <view class="skel-hourly"></view>
-      <view class="skel-hourly"></view>
-      <view class="skel-hourly"></view>
-      <view class="skel-hourly"></view>
+  <!-- 加载骨架 -->
+  <view wx:if="{{loading}}" class="state-wrap" style="padding-top: {{layout.navHeight}}px;">
+    <view class="skel-hero">
+      <view class="skel skel-title"></view>
+      <view class="skel skel-sub"></view>
+      <view class="skel skel-temp"></view>
+      <view class="skel skel-sub"></view>
     </view>
-
-    <view class="skeleton-block">
-      <view class="skel-line w-30"></view>
-      <view class="skel-metric-grid mt-24">
-        <view class="skel-metric"></view>
-        <view class="skel-metric"></view>
-        <view class="skel-metric"></view>
-        <view class="skel-metric"></view>
-      </view>
-    </view>
-
-    <view class="skeleton-block">
-      <view class="skel-line w-30"></view>
-      <view class="skel-daily mt-24"></view>
-      <view class="skel-daily"></view>
-      <view class="skel-daily"></view>
-      <view class="skel-daily"></view>
+    <view class="skel-card skel-card-sm"></view>
+    <view class="skel-card skel-card-lg"></view>
+    <view class="skel-grid">
+      <view class="skel-card skel-tile"></view>
+      <view class="skel-card skel-tile"></view>
     </view>
   </view>
 
-  <view wx:elif="{{error}}" class="state-box error-box">
-    <view class="error-card">
-      <view class="error-icon error-icon-{{errorType || 'unknown'}}"></view>
+  <!-- 错误态 -->
+  <view wx:elif="{{error}}" class="state-wrap error-wrap" style="padding-top: {{layout.navHeight}}px;">
+    <view class="module error-card">
+      <glyph
+        name="{{errorType === 'location' ? 'location-slash' : errorType === 'network' ? 'wifi-slash' : errorType === 'timeout' ? 'hourglass' : errorType === 'server' ? 'exclamation' : 'question'}}"
+        size="{{88}}"
+        color="rgba(255,255,255,0.85)"
+      />
       <view class="error-title">{{error}}</view>
       <view class="error-desc">{{errorDesc}}</view>
-      <view class="error-actions">
-        <button class="action-btn" bindtap="handleRetry">重试</button>
-        <button wx:if="{{locationDenied}}" class="ghost-btn" bindtap="handleOpenSettings">打开定位权限</button>
-        <button wx:if="{{errorType !== 'location' || !locationDenied}}" class="ghost-btn" bindtap="handleChooseCity">手动选择城市</button>
-      </view>
+      <button class="pill-btn pill-primary" hover-class="pill-hover" bindtap="handleRetry">重试</button>
+      <button wx:if="{{locationDenied}}" class="pill-btn pill-plain" hover-class="pill-hover" bindtap="handleOpenSettings">打开定位权限</button>
+      <button wx:if="{{errorType !== 'location' || !locationDenied}}" class="pill-btn pill-plain" hover-class="pill-hover" bindtap="handleChooseCity">手动选择城市</button>
     </view>
   </view>
 
   <scroll-view
     wx:else
     scroll-y
+    enhanced
+    show-scrollbar="{{false}}"
     class="content-scroll"
+    style="top: {{layout.navHeight}}px; height: {{layout.scrollHeight}}px;"
     refresher-enabled
     refresher-triggered="{{refreshing}}"
     refresher-default-style="none"
     refresher-background="transparent"
     bindrefresherrefresh="handleRefresh"
+    bindscroll="handleScroll"
   >
     <view slot="refresher" class="pull-loader">
-      <view class="pull-icon-wrap {{refreshing ? 'spinning' : ''}}">
-        <weather-icon theme="{{weather.now.theme || 'cloudy'}}" size="{{60}}" />
-      </view>
-      <view class="pull-text">{{refreshing ? '刷新中...' : '下拉刷新'}}</view>
+      <view class="spinner {{refreshing ? 'spinning' : ''}}"></view>
+      <view class="pull-text">{{refreshing ? '正在更新' : '下拉更新'}}</view>
     </view>
 
-    <view class="hero card">
-      <view class="hero-top">
-        <view class="hero-location">
-          <view class="city-name">{{weather.location.name}}</view>
-          <view class="city-sub">{{cityLabel}}</view>
-        </view>
-        <view class="hero-actions">
-          <button class="city-btn" bindtap="handleChooseCity">切换城市</button>
-          <button wx:if="{{!usingCurrentLocation}}" class="ghost-light-btn" bindtap="handleUseCurrentLocation">当前位置</button>
-        </view>
+    <!-- 大标题 -->
+    <view class="hero {{collapsed ? 'faded' : ''}}">
+      <view class="hero-title">{{hero.title}}</view>
+      <view wx:if="{{hero.subtitle}}" class="hero-subtitle">{{hero.subtitle}}</view>
+      <view class="hero-temp">
+        <text class="hero-temp-num">{{hero.tempValue}}</text>
+        <text class="hero-temp-deg">°</text>
       </view>
-
-      <view class="hero-meta-row">
-        <view class="source-pill">{{usingCurrentLocation ? '当前定位' : '手动选择城市'}}</view>
-        <view class="today-range">今日 {{todayRange}}</view>
-      </view>
-
-      <view class="hero-main">
-        <view class="temp-main">{{tempText}}</view>
-        <view class="temp-side">
-          <weather-icon theme="{{weather.now.theme}}" size="{{96}}" />
-          <view class="weather-text">{{heroMeta}}</view>
-          <view class="feels-like">体感 {{feelsLikeText}}</view>
-        </view>
-      </view>
-
-      <view class="hero-summary">{{nowSummary}}</view>
-
-      <view class="hero-tags">
-        <view class="tag">空气 {{airDisplay}}</view>
-        <view class="tag">风力 {{windDisplay}}</view>
-        <view class="tag">湿度 {{humidityDisplay}}</view>
-      </view>
+      <view class="hero-condition">{{hero.condition}}</view>
+      <view wx:if="{{hero.hiLo}}" class="hero-hilo">{{hero.hiLo}}</view>
     </view>
 
-    <view wx:if="{{alertItem}}" class="alert-banner alert-banner-{{alertItem.severityColor || 'orange'}}" bindtap="handleAlertTap">
-      <view class="alert-banner-icon"></view>
-      <view class="alert-banner-main">
-        <view class="alert-banner-title">{{alertItem.title}}</view>
-        <view wx:if="{{alertItem.typeName || alertItem.sender}}" class="alert-banner-sub">
-          <text wx:if="{{alertItem.typeName}}">{{alertItem.typeName}}</text>
-          <text wx:if="{{alertItem.typeName && alertItem.sender}}"> · </text>
-          <text wx:if="{{alertItem.sender}}">{{alertItem.sender}}</text>
+    <view class="stack">
+      <!-- 天气预警 -->
+      <view wx:if="{{alertItem}}" class="module alert-module" hover-class="module-hover" bindtap="handleAlertTap">
+        <view class="module-head">
+          <glyph name="warning" size="{{26}}" color="{{alertAccent}}" />
+          <text class="module-head-text" style="color: {{alertAccent}};">天气预警</text>
         </view>
-      </view>
-      <view class="alert-banner-arrow">›</view>
-    </view>
-
-    <view class="content-section">
-      <minutely-rain data="{{weather.minutely}}" forecast-keypoint="{{weather.extra.forecastKeypoint}}" />
-    </view>
-
-    <view wx:if="{{astroView}}" class="content-section astro-card card">
-      <view class="section-title">日出日落</view>
-      <view class="astro-row">
-        <view class="astro-side">
-          <view class="astro-label">日出</view>
-          <view class="astro-time">{{astroView.sunrise}}</view>
-        </view>
-        <view class="astro-track">
-          <view class="astro-progress" style="width: {{astroView.progress}}%;"></view>
-          <view class="astro-sun {{astroView.isDay ? 'active' : ''}}" style="left: {{astroView.progress}}%;"></view>
-        </view>
-        <view class="astro-side astro-right">
-          <view class="astro-label">日落</view>
-          <view class="astro-time">{{astroView.sunset}}</view>
-        </view>
-      </view>
-      <view wx:if="{{astroView.moonPhase}}" class="astro-moon">
-        <view class="moon-label">月相</view>
-        <view class="moon-value">{{astroView.moonPhase}}<text wx:if="{{astroView.illumination}}" class="moon-illum"> · 照度 {{astroView.illumination}}%</text></view>
-      </view>
-    </view>
-
-    <view class="content-section metrics-card card">
-      <view class="section-title">当前体感</view>
-      <view class="metrics-grid">
-        <view class="metric">
-          <view class="metric-label">能见度</view>
-          <view class="metric-value">{{weather.now.vis}} km</view>
-        </view>
-        <view class="metric">
-          <view class="metric-label">气压</view>
-          <view class="metric-value">{{weather.now.pressure}} hPa</view>
-        </view>
-        <view class="metric">
-          <view class="metric-label">紫外线</view>
-          <view class="metric-value">{{weather.extra.indices.uv.level || '暂无'}}</view>
-        </view>
-        <view class="metric">
-          <view class="metric-label">穿衣</view>
-          <view class="metric-value">{{weather.extra.indices.dressing.level || '暂无'}}</view>
-        </view>
-      </view>
-      <view class="lifestyle-box">
-        <view class="metric-label">生活建议</view>
-        <view class="lifestyle-text">{{lifestyleText || '暂无'}}</view>
-      </view>
-    </view>
-
-    <view class="content-section">
-      <hourly-forecast list="{{weather.hourly}}" />
-    </view>
-
-    <view class="content-section">
-      <daily-forecast list="{{weather.daily}}" />
-    </view>
-
-    <view wx:if="{{adviceList.length}}" class="content-section advice-card card bottom-space">
-      <view class="section-title">贴心建议</view>
-      <view class="advice-list">
-        <view wx:for="{{adviceList}}" wx:key="label" class="advice-item" data-item="{{item}}" bindtap="handleAdviceTap">
-          <view class="advice-head">
-            <view class="advice-label">{{item.label}}</view>
-            <view wx:if="{{item.level}}" class="advice-level">{{item.level}}</view>
+        <view class="alert-body">
+          <view class="alert-title">{{alertItem.title}}</view>
+          <view wx:if="{{alertItem.typeName || alertItem.sender}}" class="alert-sub">
+            <text wx:if="{{alertItem.typeName}}">{{alertItem.typeName}}</text>
+            <text wx:if="{{alertItem.typeName && alertItem.sender}}"> · </text>
+            <text wx:if="{{alertItem.sender}}">{{alertItem.sender}}</text>
           </view>
-          <view class="advice-text">{{item.text}}</view>
+          <view class="alert-more">
+            <text>查看详情</text>
+            <glyph name="chevron" size="{{22}}" color="rgba(255,255,255,0.6)" />
+          </view>
         </view>
       </view>
+
+      <!-- 分钟级降水：只在未来两小时有雨时出现 -->
+      <minutely-rain
+        wx:if="{{showMinutely}}"
+        data="{{weather.minutely}}"
+        forecast-keypoint="{{weather.extra.forecastKeypoint}}"
+      />
+
+      <hourly-forecast
+        list="{{weather.hourly}}"
+        astro="{{weather.astro}}"
+        now-temp="{{weather.now.temp}}"
+        summary="{{hourlySummary}}"
+      />
+
+      <daily-forecast list="{{weather.daily}}" now-temp="{{weather.now.temp}}" />
+
+      <!-- 空气质量 -->
+      <view wx:if="{{aqiView}}" class="module">
+        <view class="module-head">
+          <glyph name="aqi" size="{{26}}" color="rgba(255,255,255,0.6)" />
+          <text class="module-head-text">空气质量</text>
+        </view>
+        <view class="aqi-body">
+          <view class="aqi-value">{{aqiView.value}}</view>
+          <view class="aqi-label">{{aqiView.label}}</view>
+          <view class="aqi-desc">{{aqiView.desc}}</view>
+          <view class="scale-bar aqi-bar">
+            <view class="scale-dot" style="left: {{aqiView.percent}}%;"></view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 小卡片网格 -->
+      <view class="tile-grid">
+        <view wx:if="{{uvView}}" class="module tile">
+          <view class="tile-head">
+            <glyph name="sun" size="{{26}}" color="rgba(255,255,255,0.6)" />
+            <text>紫外线</text>
+          </view>
+          <view class="tile-value">{{uvView.level}}</view>
+          <view class="scale-bar uv-bar">
+            <view class="scale-dot" style="left: {{uvView.percent}}%;"></view>
+          </view>
+          <view class="tile-foot clamp-3">{{uvView.text}}</view>
+        </view>
+
+        <view wx:if="{{sunView}}" class="module tile">
+          <view class="tile-head">
+            <glyph name="{{sunView.glyph}}" size="{{26}}" color="rgba(255,255,255,0.6)" />
+            <text>{{sunView.title}}</text>
+          </view>
+          <view class="tile-value">{{sunView.time}}</view>
+          <view class="sun-curve" style="background-image: {{sunView.curve}};"></view>
+          <view class="tile-foot">{{sunView.foot}}</view>
+        </view>
+
+        <view class="module tile">
+          <view class="tile-head">
+            <glyph name="wind" size="{{26}}" color="rgba(255,255,255,0.6)" />
+            <text>风</text>
+          </view>
+          <view class="dial">
+            <view class="dial-face" style="background-image: {{windView.dial}};"></view>
+            <text class="dial-mark dial-n">北</text>
+            <text class="dial-mark dial-e">东</text>
+            <text class="dial-mark dial-s">南</text>
+            <text class="dial-mark dial-w">西</text>
+            <view class="dial-center">
+              <view class="dial-value">{{windView.scale}}</view>
+              <view class="dial-unit">级</view>
+            </view>
+          </view>
+          <view class="tile-foot tile-foot-center">{{windView.foot}}</view>
+        </view>
+
+        <view class="module tile">
+          <view class="tile-head">
+            <glyph name="thermometer" size="{{26}}" color="rgba(255,255,255,0.6)" />
+            <text>体感温度</text>
+          </view>
+          <view class="tile-value">{{feelsView.value}}</view>
+          <view class="tile-foot">{{feelsView.foot}}</view>
+        </view>
+
+        <view class="module tile">
+          <view class="tile-head">
+            <glyph name="humidity" size="{{26}}" color="rgba(255,255,255,0.6)" />
+            <text>湿度</text>
+          </view>
+          <view class="tile-value">{{humidityView.value}}</view>
+          <view class="tile-foot">{{humidityView.foot}}</view>
+        </view>
+
+        <view class="module tile">
+          <view class="tile-head">
+            <glyph name="eye" size="{{26}}" color="rgba(255,255,255,0.6)" />
+            <text>能见度</text>
+          </view>
+          <view class="tile-value">{{visView.value}}</view>
+          <view class="tile-foot">{{visView.foot}}</view>
+        </view>
+
+        <view wx:if="{{precipView}}" class="module tile">
+          <view class="tile-head">
+            <glyph name="drop" size="{{26}}" color="rgba(255,255,255,0.6)" />
+            <text>降水量</text>
+          </view>
+          <view class="tile-value">{{precipView.value}}</view>
+          <view class="tile-value-sub">今日</view>
+          <view class="tile-foot">{{precipView.foot}}</view>
+        </view>
+
+        <view class="module tile">
+          <view class="tile-head">
+            <glyph name="gauge" size="{{26}}" color="rgba(255,255,255,0.6)" />
+            <text>气压</text>
+          </view>
+          <view class="dial">
+            <view class="dial-face" style="background-image: {{pressureView.gauge}};"></view>
+            <view class="dial-center">
+              <view class="dial-value dial-value-sm">{{pressureView.value}}</view>
+              <view class="dial-unit">hPa</view>
+            </view>
+            <text class="dial-mark dial-low">低</text>
+            <text class="dial-mark dial-high">高</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- 月相 -->
+      <view wx:if="{{moonView}}" class="module">
+        <view class="module-head">
+          <glyph name="moon" size="{{26}}" color="rgba(255,255,255,0.6)" />
+          <text class="module-head-text">月相</text>
+        </view>
+        <view class="moon-body">
+          <view class="moon-info">
+            <view class="moon-phase">{{moonView.phase}}</view>
+            <view class="moon-row">
+              <text class="moon-key">照度</text>
+              <text class="moon-val">{{moonView.illumination}}</text>
+            </view>
+            <view class="moon-row">
+              <text class="moon-key">月出</text>
+              <text class="moon-val">{{moonView.moonrise}}</text>
+            </view>
+            <view class="moon-row">
+              <text class="moon-key">月落</text>
+              <text class="moon-val">{{moonView.moonset}}</text>
+            </view>
+          </view>
+          <view class="moon-graphic" style="background-image: {{moonView.graphic}};"></view>
+        </view>
+      </view>
+
+      <!-- 生活指数 -->
+      <view wx:if="{{adviceList.length}}" class="module">
+        <view class="module-head">
+          <glyph name="sparkles" size="{{26}}" color="rgba(255,255,255,0.6)" />
+          <text class="module-head-text">生活指数</text>
+        </view>
+        <view class="index-list">
+          <view
+            wx:for="{{adviceList}}"
+            wx:key="label"
+            class="index-row"
+            hover-class="index-row-hover"
+            data-item="{{item}}"
+            bindtap="handleAdviceTap"
+          >
+            <view class="index-label">{{item.label}}</view>
+            <view class="index-level">{{item.level}}</view>
+            <glyph name="chevron" size="{{24}}" color="rgba(255,255,255,0.4)" />
+          </view>
+        </view>
+      </view>
+
+      <view class="footer">
+        <view class="footer-city">{{hero.cityName}}天气</view>
+        <view class="footer-source">数据来源：和风天气 · 彩云天气</view>
+      </view>
     </view>
+
+    <view class="toolbar-spacer"></view>
   </scroll-view>
+
+  <!-- 底部工具栏 -->
+  <view class="toolbar">
+    <view class="toolbar-btn" hover-class="toolbar-btn-hover" bindtap="handleUseCurrentLocation">
+      <glyph name="{{usingCurrentLocation ? 'location-fill' : 'location'}}" size="{{40}}" color="#FFFFFF" />
+    </view>
+    <view class="toolbar-center">{{updatedText}}</view>
+    <view class="toolbar-btn" hover-class="toolbar-btn-hover" bindtap="handleChooseCity">
+      <glyph name="list" size="{{44}}" color="#FFFFFF" />
+    </view>
+  </view>
 
   <advice-drawer visible="{{drawerVisible}}" item="{{drawerItem}}" bindclose="handleDrawerClose" />
 </view>

@@ -1,50 +1,91 @@
-.rain-card {
-  overflow: hidden;
+.mr-body {
+  padding: 20rpx 30rpx 28rpx;
 }
 
-.rain-card .section-title {
-  margin-bottom: 16rpx;
+.mr-summary {
+  font-size: 32rpx;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #ffffff;
 }
 
-.summary {
-  font-size: 28rpx;
-  line-height: 1.6;
-  color: #1f2a44;
-}
-
-.keypoint {
-  margin-top: 12rpx;
-  font-size: 22rpx;
+.mr-keypoint {
+  margin-top: 8rpx;
+  font-size: 26rpx;
   line-height: 1.5;
-  color: #6c7a95;
+  color: rgba(255, 255, 255, 0.75);
 }
 
-.bars {
+.mr-chart {
+  position: relative;
+  height: 180rpx;
+  margin-top: 28rpx;
+}
+
+.mr-grid {
+  position: absolute;
+  inset: 0;
+}
+
+.mr-gridline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 0;
+  border-top: 1rpx dashed rgba(255, 255, 255, 0.25);
+}
+
+.mr-baseline {
+  border-top: 1rpx solid rgba(255, 255, 255, 0.35);
+}
+
+.mr-level {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  font-size: 20rpx;
+  line-height: 1;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.mr-bars {
+  position: absolute;
+  left: 0;
+  right: 32rpx;
+  top: 0;
+  bottom: 0;
   display: flex;
   align-items: flex-end;
-  gap: 8rpx;
-  height: 168rpx;
-  margin-top: 24rpx;
+  gap: 4rpx;
 }
 
-.bar-item {
+.mr-bar-slot {
   flex: 1;
-  min-width: 0;
+  height: 100%;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-end;
+  align-items: flex-end;
 }
 
-.bar {
+.mr-bar {
   width: 100%;
-  min-height: 8rpx;
-  border-radius: 999rpx;
-  background: linear-gradient(180deg, #5fa8ff, #3f7cff);
+  border-radius: 4rpx 4rpx 0 0;
+  background: rgba(255, 255, 255, 0.25);
 }
 
-.bar-label {
-  margin-top: 10rpx;
+.mr-bar.wet {
+  background: linear-gradient(180deg, #8fdcff, #64d2ff);
+}
+
+.mr-axis {
+  position: relative;
+  height: 32rpx;
+  margin: 10rpx 32rpx 0 0;
+}
+
+.mr-axis-mark {
+  position: absolute;
+  top: 0;
   font-size: 20rpx;
-  color: #8b96ac;
+  color: rgba(255, 255, 255, 0.6);
+  white-space: nowrap;
 }

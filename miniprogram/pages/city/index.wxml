@@ -1,67 +1,100 @@
-<view class="city-page theme-{{themeMode}}">
-  <view wx:if="{{savedCards.length}}" class="section saved-section">
-    <view class="section-title">我的城市</view>
-    <view class="saved-grid">
+<view class="city-page">
+  <!-- 搜索栏 -->
+  <view class="search-row">
+    <view class="search-field">
+      <glyph name="search" size="{{30}}" color="rgba(142,142,147,1)" />
+      <input
+        class="search-input"
+        placeholder="搜索城市"
+        placeholder-class="search-placeholder"
+        value="{{keyword}}"
+        confirm-type="search"
+        bindinput="handleInput"
+        bindfocus="handleFocus"
+      />
+      <view wx:if="{{keyword}}" class="search-clear" bindtap="handleClear">×</view>
+    </view>
+    <view wx:if="{{focused}}" class="search-cancel" bindtap="handleCancel">取消</view>
+  </view>
+
+  <!-- 搜索态 -->
+  <block wx:if="{{focused}}">
+    <view wx:if="{{loading}}" class="hint">正在搜索…</view>
+    <view wx:elif="{{emptyText}}" class="hint">{{emptyText}}</view>
+
+    <view wx:if="{{result.length}}" class="group">
+      <view
+        wx:for="{{result}}"
+        wx:key="id"
+        class="group-row"
+        hover-class="group-row-hover"
+        data-city="{{item}}"
+        bindtap="handleSelect"
+      >
+        <view class="row-main">
+          <view class="row-title">{{item.name}}</view>
+          <view class="row-sub">{{item.province}} {{item.city}}</view>
+        </view>
+      </view>
+    </view>
+
+    <block wx:if="{{!keyword}}">
+      <view wx:if="{{historyCities.length}}" class="section-label">最近搜索</view>
+      <view wx:if="{{historyCities.length}}" class="chips">
+        <view wx:for="{{historyCities}}" wx:key="id" class="chip" hover-class="chip-hover" data-city="{{item}}" bindtap="handleSelect">{{item.name}}</view>
+      </view>
+      <view class="section-label">热门城市</view>
+      <view class="chips">
+        <view wx:for="{{hotCities}}" wx:key="id" class="chip" hover-class="chip-hover" data-city="{{item}}" bindtap="handleSelect">{{item.name}}</view>
+      </view>
+    </block>
+  </block>
+
+  <!-- 城市列表 -->
+  <block wx:else>
+    <view class="cards">
+      <view class="city-card" style="{{locationCard.bgStyle}}" hover-class="city-card-hover" bindtap="handleUseLocation">
+        <view class="card-left">
+          <view class="card-name">
+            <text>我的位置</text>
+            <glyph name="location-fill" size="{{24}}" color="#FFFFFF" />
+          </view>
+          <view class="card-sub">{{locationCard.province}}</view>
+          <view class="card-cond">{{locationCard.conditionText}}</view>
+        </view>
+        <view class="card-right">
+          <view class="card-temp">{{locationCard.tempText}}</view>
+          <view class="card-hilo">{{locationCard.hiLo}}</view>
+        </view>
+      </view>
+
       <view
         wx:for="{{savedCards}}"
         wx:key="id"
-        class="saved-card"
+        class="city-card"
+        style="{{item.bgStyle}}"
+        hover-class="city-card-hover"
         data-city="{{item}}"
+        data-id="{{item.id}}"
+        data-name="{{item.name}}"
         bindtap="handleSelectSaved"
+        bindlongpress="handleRemoveSaved"
       >
-        <view class="saved-remove" catchtap="handleRemoveSaved" data-id="{{item.id}}">×</view>
-        <view class="saved-top">
-          <view class="saved-name">{{item.name}}</view>
-          <weather-icon theme="{{item.theme}}" size="{{72}}" />
+        <view class="card-left">
+          <view class="card-name">{{item.name}}</view>
+          <view class="card-sub">{{item.province !== item.name ? item.province : ''}}</view>
+          <view class="card-cond">{{item.conditionText}}</view>
         </view>
-        <view class="saved-sub">{{item.province}} · {{item.city}}</view>
-        <view class="saved-bottom">
-          <view class="saved-temp">{{item.tempText}}</view>
-          <view class="saved-cond">{{item.conditionText}}</view>
+        <view class="card-right">
+          <view class="card-temp">{{item.tempText}}</view>
+          <view class="card-hilo">{{item.hiLo}}</view>
         </view>
       </view>
     </view>
-  </view>
 
-  <view class="search-box card">
-    <input
-      class="search-input"
-      placeholder="搜索城市，如北京、杭州"
-      value="{{keyword}}"
-      bindinput="handleInput"
-    />
-    <button class="location-btn" bindtap="handleUseLocation">当前位置</button>
-  </view>
-
-  <view wx:if="{{loading}}" class="loading-text">搜索中...</view>
-  <view wx:elif="{{keyword && !result.length}}" class="empty-box">{{emptyText}}</view>
-
-  <view wx:if="{{result.length}}" class="section">
-    <view class="section-title">搜索结果</view>
-    <view class="list card">
-      <view wx:for="{{result}}" wx:key="id" class="list-item" data-city="{{item}}" bindtap="handleSelect">
-        <view class="item-name">{{item.name}}</view>
-        <view class="item-sub">{{item.province}} {{item.city}}</view>
-        <view class="item-coord">{{item.lat}}, {{item.lon}}</view>
-      </view>
+    <view class="footnote">
+      <text wx:if="{{savedCards.length}}">长按城市卡片可将其移除。\n</text>
+      <text>在上方搜索并添加城市。</text>
     </view>
-  </view>
-
-  <view wx:if="{{historyCities.length}}" class="section">
-    <view class="section-title">最近选择</view>
-    <view class="chips">
-      <view wx:for="{{historyCities}}" wx:key="id" class="chip" data-city="{{item}}" bindtap="handleSelect">
-        {{item.name}}
-      </view>
-    </view>
-  </view>
-
-  <view class="section">
-    <view class="section-title">热门城市</view>
-    <view class="chips">
-      <view wx:for="{{hotCities}}" wx:key="id" class="chip" data-city="{{item}}" bindtap="handleSelect">
-        {{item.name}}
-      </view>
-    </view>
-  </view>
+  </block>
 </view>

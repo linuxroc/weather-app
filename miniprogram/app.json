@@ -5,11 +5,13 @@
   ],
   "window": {
     "navigationBarTitleText": "天气",
-    "navigationBarTextStyle": "white",
-    "navigationBarBackgroundColor": "#3f7cff",
-    "backgroundColor": "#f4f7fb",
-    "backgroundTextStyle": "light"
+    "navigationBarTextStyle": "@navTextStyle",
+    "navigationBarBackgroundColor": "@navBgColor",
+    "backgroundColor": "@pageBgColor",
+    "backgroundTextStyle": "@bgTextStyle"
   },
+  "darkmode": true,
+  "themeLocation": "theme.json",
   "style": "v2",
   "sitemapLocation": "sitemap.json",
   "usingComponents": {},

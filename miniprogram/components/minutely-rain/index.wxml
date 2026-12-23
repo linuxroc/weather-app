@@ -1,12 +1,30 @@
-<view class="card rain-card">
-  <view class="section-title">分钟级降水</view>
-  <view class="summary">{{data.summary || '暂无分钟级降水数据'}}</view>
-  <view wx:if="{{forecastKeypoint}}" class="keypoint">{{forecastKeypoint}}</view>
+<view class="module">
+  <view class="module-head">
+    <glyph name="umbrella" size="{{26}}" color="rgba(255,255,255,0.6)" />
+    <text class="module-head-text">未来两小时降水</text>
+  </view>
+  <view class="mr-body">
+    <view class="mr-summary">{{data.summary || '暂无分钟级降水数据'}}</view>
+    <view wx:if="{{forecastKeypoint}}" class="mr-keypoint">{{forecastKeypoint}}</view>
 
-  <view class="bars">
-    <view wx:for="{{data.bars}}" wx:key="minute" class="bar-item">
-      <view class="bar" style="height: {{getBarHeight(item.value)}}"></view>
-      <view class="bar-label" wx:if="{{index % 4 === 0}}">{{item.minute}}分</view>
+    <view wx:if="{{bars.length}}" class="mr-chart">
+      <view class="mr-grid">
+        <view class="mr-gridline" style="bottom: 100%;"></view>
+        <view class="mr-gridline" style="bottom: 66.67%;"></view>
+        <view class="mr-gridline" style="bottom: 33.33%;"></view>
+        <view class="mr-gridline mr-baseline" style="bottom: 0;"></view>
+        <text class="mr-level" style="bottom: 83.33%;">大</text>
+        <text class="mr-level" style="bottom: 50%;">中</text>
+        <text class="mr-level" style="bottom: 16.67%;">小</text>
+      </view>
+      <view class="mr-bars">
+        <view wx:for="{{bars}}" wx:key="key" class="mr-bar-slot">
+          <view class="mr-bar {{item.wet ? 'wet' : ''}}" style="height: {{item.height}}%;"></view>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{axis.length}}" class="mr-axis">
+      <text wx:for="{{axis}}" wx:key="key" class="mr-axis-mark" style="left: {{item.left}}%;">{{item.text}}</text>
     </view>
   </view>
 </view>

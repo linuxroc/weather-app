@@ -1,88 +1,84 @@
 const { request } = require('../../utils/request')
 const { getWeatherTheme } = require('../../utils/weather-theme')
 const { getCurrentCity } = require('../../utils/city-storage')
-const { getAqiText } = require('../../utils/format')
-const { getCachedBundle, setCachedBundle } = require('../../utils/weather-cache')
+const { getCachedEntry, setCachedBundle } = require('../../utils/weather-cache')
+const view = require('../../utils/weather-view')
 
 const app = getApp()
 
-function formatHm(iso) {
-  if (!iso || typeof iso !== 'string') return '--:--'
-  const match = iso.match(/T(\d{2}:\d{2})/)
-  return match ? match[1] : iso.slice(0, 5)
-}
+// 自定义导航栏：根据状态栏和胶囊按钮计算顶部区域
+function getLayout() {
+  let statusBarHeight = 20
+  let windowWidth = 375
+  let windowHeight = 667
+  try {
+    const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
+    statusBarHeight = info.statusBarHeight || statusBarHeight
+    windowWidth = info.windowWidth || windowWidth
+    windowHeight = info.windowHeight || windowHeight
+  } catch (_) { }
 
-function toMinutes(hm) {
-  const [h, m] = (hm || '0:0').split(':').map((x) => parseInt(x, 10) || 0)
-  return h * 60 + m
-}
-
-function buildAstroView(astro = {}) {
-  const sunriseText = formatHm(astro.sunrise)
-  const sunsetText = formatHm(astro.sunset)
-  const riseMin = toMinutes(sunriseText)
-  const setMin = toMinutes(sunsetText)
-  const now = new Date()
-  const nowMin = now.getHours() * 60 + now.getMinutes()
-  let progress = 0
-  if (setMin > riseMin) {
-    if (nowMin <= riseMin) progress = 0
-    else if (nowMin >= setMin) progress = 100
-    else progress = Math.round(((nowMin - riseMin) / (setMin - riseMin)) * 100)
+  let menu = null
+  try {
+    menu = wx.getMenuButtonBoundingClientRect()
+  } catch (_) { }
+  if (!menu || !menu.height) {
+    menu = { top: statusBarHeight + 4, height: 32, left: windowWidth - 95 }
   }
-  const isDay = nowMin >= riseMin && nowMin <= setMin
+
+  const gap = Math.max(menu.top - statusBarHeight, 4)
+  const navHeight = menu.top + menu.height + gap
+  const rpx = windowWidth / 750
+
   return {
-    sunrise: sunriseText,
-    sunset: sunsetText,
-    progress,
-    isDay,
-    moonrise: formatHm(astro.moonrise),
-    moonset: formatHm(astro.moonset),
-    moonPhase: astro.moonPhase || '',
-    illumination: astro.illumination || ''
+    statusBarHeight,
+    navHeight,
+    scrollHeight: windowHeight - navHeight,
+    sideInset: Math.max(windowWidth - menu.left + 8, 16),
+    collapseAt: Math.round(300 * rpx)
   }
 }
 
 Page({
   data: {
+    layout: getLayout(),
     loading: true,
     error: '',
-    weather: null,
-    theme: getWeatherTheme(),
+    errorType: '',
+    errorDesc: '',
     locationDenied: false,
     usingCurrentLocation: true,
-    aqiText: '暂无',
-    cityLabel: '定位中',
-    alertText: '',
-    alertItem: null,
-    lifestyleText: '',
-    adviceList: [],
-    nowSummary: '',
-    heroMeta: '',
-    tempText: '--',
-    feelsLikeText: '--',
-    airDisplay: '暂无',
-    humidityDisplay: '暂无',
-    windDisplay: '暂无',
-    todayRange: '-- / --',
-    themeMode: 'light',
-    astroView: null,
-    drawerVisible: false,
-    drawerItem: null,
     refreshing: false,
-    errorType: '',
-    errorDesc: ''
+    collapsed: false,
+    weather: null,
+    theme: getWeatherTheme(),
+    hero: null,
+    alertItem: null,
+    alertAccent: '',
+    showMinutely: false,
+    hourlySummary: '',
+    aqiView: null,
+    uvView: null,
+    sunView: null,
+    windView: null,
+    feelsView: null,
+    humidityView: null,
+    visView: null,
+    pressureView: null,
+    precipView: null,
+    moonView: null,
+    adviceList: [],
+    updatedText: '',
+    drawerVisible: false,
+    drawerItem: null
   },
 
   onLoad() {
-    this.themeCb = (mode) => this.safeSetData({ themeMode: mode })
-    if (app && app.subscribeTheme) app.subscribeTheme(this.themeCb)
+    this.safeSetData({ layout: getLayout() })
   },
 
   onShow() {
     this.destroyed = false
-    const themeMode = (app && app.globalData && app.globalData.themeMode) || 'light'
-    this.safeSetData({ themeMode })
     this.loadEntryWeather()
   },
 
@@ -92,15 +88,6 @@ Page({
 
   onUnload() {
     this.destroyed = true
-    if (app && app.unsubscribeTheme && this.themeCb) app.unsubscribeTheme(this.themeCb)
-  },
-
-  onPullDownRefresh() {
-    const task = this.loadByLocation()
-
-    Promise.resolve(task).finally(() => {
-      wx.stopPullDownRefresh()
-    })
   },
 
   handleRefresh() {
@@ -111,6 +98,13 @@ Page({
     })
   },
 
+  // 滚过大标题后，在导航栏显示紧凑标题（只在跨过阈值时 setData）
+  handleScroll(e) {
+    const collapsed = e.detail.scrollTop > this.data.layout.collapseAt
+    if (collapsed !== this.data.collapsed) {
+      this.safeSetData({ collapsed })
+    }
+  },
 
   onShareAppMessage() {
     const cityName = this.data.weather?.location?.name || '天气'
@@ -119,26 +113,14 @@ Page({
       title: `${cityName}天气`,
       path: '/pages/index/index'
     }
-  },  safeSetData(payload) {
+  },
+
+  safeSetData(payload) {
     if (this.destroyed) {
       return
     }
 
     this.setData(payload)
-  },
-
-  formatErrorMessage(error) {
-    const message = error?.message || error?.errMsg || ''
-
-    if (/timeout/i.test(message)) {
-      return '请求超时，请稍后再试'
-    }
-
-    if (/fail/i.test(message)) {
-      return '网络异常，请检查后重试'
-    }
-
-    return message || '天气加载失败'
   },
 
   classifyError(error, denied = false) {
@@ -208,41 +190,16 @@ Page({
     }
   },
 
-  getDisplayWind(now = {}) {
-    return [now.windDir, now.windScale ? `${now.windScale}级` : ''].filter(Boolean).join(' ')
-  },
-
-  getDisplayHumidity(now = {}) {
-    return now.humidity !== undefined && now.humidity !== null ? `${now.humidity}%` : '暂无'
-  },
-
-  getDisplayAir(aqiText, now = {}) {
-    return now.aqi ? `${aqiText} ${now.aqi}` : aqiText
-  },
-
-  getDisplayFeelsLike(now = {}) {
-    return now.feelsLike !== undefined && now.feelsLike !== null ? `${now.feelsLike}°` : '--'
-  },
-
-  getDisplayTemp(now = {}) {
-    return now.temp !== undefined && now.temp !== null ? `${now.temp}°` : '--'
-  },
-
-  getLifestyleText(extra = {}) {
-    const indices = extra?.indices || {}
-    return indices.sport?.text || indices.dressing?.text || ''
-  },
-
   buildAdviceList(extra = {}) {
     const indices = extra?.indices || {}
     const items = [
       { key: 'dressing', label: '穿衣', data: indices.dressing },
-      { key: 'carWash', label: '洗车', data: indices.carWash },
-      { key: 'uv', label: '紫外线', data: indices.uv },
       { key: 'sport', label: '运动', data: indices.sport },
+      { key: 'uv', label: '紫外线', data: indices.uv },
       { key: 'cold', label: '感冒', data: indices.cold },
-      { key: 'drying', label: '晾晒', data: indices.drying },
-      { key: 'travel', label: '出行', data: indices.travel }
+      { key: 'travel', label: '出行', data: indices.travel },
+      { key: 'carWash', label: '洗车', data: indices.carWash },
+      { key: 'drying', label: '晾晒', data: indices.drying }
     ]
 
     const list = items
@@ -260,14 +217,6 @@ Page({
     return list
   },
 
-  getAlertText(extra = {}) {
-    const alerts = extra?.alerts || []
-    if (!alerts.length) return ''
-    const first = alerts[0]
-    if (typeof first === 'string') return first
-    return first.title || first.typeName || '天气预警已发布'
-  },
-
   getAlertItem(extra = {}) {
     const alerts = extra?.alerts || []
     if (!alerts.length) return null
@@ -276,58 +225,55 @@ Page({
     return first
   },
 
-  getNowSummary(now = {}, aqiText = '暂无') {
-    const air = now.aqi ? `空气 ${aqiText} ${now.aqi}` : ''
-    const wind = this.getDisplayWind(now) ? `风力 ${this.getDisplayWind(now)}` : ''
-    const humidity = now.humidity !== undefined && now.humidity !== null ? `湿度 ${now.humidity}%` : ''
-
-    return [air, wind, humidity].filter(Boolean).join(' · ')
-  },
-
-  getTodayRange(daily = []) {
-    if (!daily.length) {
-      return '-- / --'
-    }
-
-    return `${daily[0].tempMin}° / ${daily[0].tempMax}°`
-  },
-
-  buildCityLabel(location = {}) {
-    return [location.province, location.district].filter(Boolean).join(' · ') || location.name || '当前位置'
-  },
-
-  buildViewModel(weather) {
-    const normalizedWeather = this.normalizeWeather(weather)
-    const aqiText = getAqiText(normalizedWeather.now?.aqi)
+  buildHero(weather) {
+    const { now, location, daily } = weather
+    const today = daily[0]
+    const cityName = location.name || '当前位置'
+    const usingCurrent = this.data.usingCurrentLocation
+    const hasTemp = now.temp !== undefined && now.temp !== null
 
     return {
-      weather: normalizedWeather,
-      theme: getWeatherTheme(normalizedWeather.now, normalizedWeather.astro),
-      aqiText,
-      cityLabel: this.buildCityLabel(normalizedWeather.location),
-      alertText: this.getAlertText(normalizedWeather.extra),
-      alertItem: this.getAlertItem(normalizedWeather.extra),
-      lifestyleText: this.getLifestyleText(normalizedWeather.extra),
-      adviceList: this.buildAdviceList(normalizedWeather.extra),
-      nowSummary: this.getNowSummary(normalizedWeather.now, aqiText),
-      heroMeta: normalizedWeather.now?.text || '天气未知',
-      tempText: this.getDisplayTemp(normalizedWeather.now),
-      feelsLikeText: this.getDisplayFeelsLike(normalizedWeather.now),
-      airDisplay: this.getDisplayAir(aqiText, normalizedWeather.now),
-      humidityDisplay: this.getDisplayHumidity(normalizedWeather.now),
-      windDisplay: this.getDisplayWind(normalizedWeather.now) || '暂无',
-      todayRange: this.getTodayRange(normalizedWeather.daily),
-      astroView: buildAstroView(normalizedWeather.astro || {})
+      title: usingCurrent ? '我的位置' : cityName,
+      subtitle: usingCurrent ? cityName : (location.province || ''),
+      cityName,
+      tempValue: hasTemp ? String(now.temp) : '--',
+      tempText: hasTemp ? `${now.temp}°` : '--',
+      condition: now.text || '天气未知',
+      hiLo: today ? `最高 ${today.tempMax}°  最低 ${today.tempMin}°` : ''
     }
   },
 
-  applyWeather(weather) {
-    const viewModel = this.buildViewModel(weather)
+  // fetchedAt：数据实际获取时间（缓存数据用缓存写入时间）
+  buildViewModel(weather, fetchedAt = Date.now()) {
+    const w = this.normalizeWeather(weather)
+    const alertItem = this.getAlertItem(w.extra)
+    const showMinutely = view.hasMinutelyRain(w.minutely)
 
-    wx.setNavigationBarColor({
-      frontColor: '#ffffff',
-      backgroundColor: viewModel.theme.gradient[0]
-    })
+    return {
+      weather: w,
+      theme: getWeatherTheme(w.now, w.astro),
+      hero: this.buildHero(w),
+      alertItem,
+      alertAccent: view.getAlertAccent(alertItem),
+      showMinutely,
+      hourlySummary: view.buildHourlySummary(w, showMinutely),
+      aqiView: view.buildAqiView(w.now),
+      uvView: view.buildUvView(w.extra.indices.uv),
+      sunView: view.buildSunView(w.astro),
+      windView: view.buildWindView(w.now),
+      feelsView: view.buildFeelsView(w.now),
+      humidityView: view.buildHumidityView(w.now),
+      visView: view.buildVisibilityView(w.now),
+      pressureView: view.buildPressureView(w.now),
+      precipView: view.buildPrecipView(w.daily),
+      moonView: view.buildMoonView(w.astro),
+      adviceList: this.buildAdviceList(w.extra),
+      updatedText: `更新于 ${view.formatClock(new Date(fetchedAt))}`
+    }
+  },
+
+  applyWeather(weather, fetchedAt = Date.now()) {
+    const viewModel = this.buildViewModel(weather, fetchedAt)
 
     this.safeSetData({
       ...viewModel,
@@ -374,9 +320,9 @@ Page({
   },
 
   applyCachedIfAvailable(lat, lon) {
-    const cached = getCachedBundle(lat, lon)
+    const cached = getCachedEntry(lat, lon)
     if (cached) {
-      this.applyWeather(cached)
+      this.applyWeather(cached.data, cached.timestamp)
     }
   },
 
@@ -432,10 +378,11 @@ Page({
     this.loadByLocation()
   },
 
-
   handleOpenSettings() {
     wx.openSetting()
-  },  async loadByLocation() {
+  },
+
+  async loadByLocation() {
     const showLoading = !this.data.weather
     this.safeSetData({
       loading: showLoading,

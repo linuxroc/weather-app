@@ -1,21 +1,20 @@
-<view class="card hourly-card">
-  <view class="section-title">24小时预报</view>
-  <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hourly-scroll">
-    <view class="hourly-body" style="width: {{listWidth}}rpx;">
-      <view
-        class="temp-chart"
-        style="width: {{listWidth}}rpx; height: {{chartH}}rpx; background-image: {{chartBg}};"
-      ></view>
-      <view class="hourly-list">
-        <view wx:for="{{items}}" wx:key="fxTime" class="hourly-item">
-          <view class="hourly-time">{{index === 0 ? '现在' : item.timeLabel}}</view>
-          <weather-icon theme="{{item.theme}}" size="{{52}}" />
-          <view class="hourly-pop" wx:if="{{item.pop > 0}}">
-            <view class="pop-dot"></view>
-            <view class="pop-text">{{item.pop}}%</view>
-          </view>
-          <view wx:else class="hourly-pop-placeholder"></view>
+<view class="module">
+  <view wx:if="{{summary}}" class="module-head hf-summary">{{summary}}</view>
+  <view wx:else class="module-head">
+    <glyph name="clock" size="{{26}}" color="rgba(255,255,255,0.6)" />
+    <text class="module-head-text">24小时预报</text>
+  </view>
+
+  <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="hf-scroll">
+    <view class="hf-row">
+      <view wx:for="{{items}}" wx:key="key" class="hf-item">
+        <view class="hf-time {{index === 0 ? 'hf-now' : ''}}">{{item.label}}</view>
+        <view class="hf-icon">
+          <weather-icon wx:if="{{item.kind === 'hour'}}" theme="{{item.icon}}" size="{{56}}" />
+          <glyph wx:else name="{{item.glyph}}" size="{{50}}" color="#FFD60A" />
+          <view wx:if="{{item.pop}}" class="hf-pop">{{item.pop}}</view>
         </view>
+        <view class="hf-temp {{item.kind === 'sun' ? 'hf-temp-text' : ''}}">{{item.temp}}</view>
       </view>
     </view>
   </scroll-view>

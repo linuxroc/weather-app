@@ -1,4 +1,4 @@
-<view class="bg-root" style="background: linear-gradient(180deg, {{theme.gradient[0]}}, {{theme.gradient[1]}}{{theme.gradient[2] ? ', ' + theme.gradient[2] : ''}}); --cloud-duration: {{theme.cloudDuration}}; --rain-duration: {{theme.rainDuration}}; --rain-opacity: {{theme.rainOpacity}}; --snow-duration: {{theme.snowDuration}};">
+<view class="bg-root" style="background-color: {{theme.gradient[0]}}; background-image: linear-gradient(180deg, {{theme.gradient[0]}} 0%, {{theme.gradient[1]}} 55%, {{theme.gradient[2] || theme.gradient[1]}} 100%); --cloud-duration: {{theme.cloudDuration}}; --rain-duration: {{theme.rainDuration}}; --rain-opacity: {{theme.rainOpacity}}; --snow-duration: {{theme.snowDuration}};">
   <view wx:if="{{theme.overlay === 'sun'}}" class="sun-layer"></view>
   <block wx:if="{{theme.overlay === 'dawn'}}">
     <view class="dawn-glow-layer"></view>

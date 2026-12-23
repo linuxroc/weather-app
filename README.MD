@@ -16,7 +16,7 @@
   - 逐小时天气预报
   - 7 天天气预报
   - 分钟级降雨预测
-  - 动态背景随天气变化
+  - 动态背景随天气、昼夜变化（iOS 天气风格的磨砂卡片界面）
   - 多城市管理
   - AI 生活建议
 
@@ -30,10 +30,13 @@
   │   │   ├── hourly-forecast/    # 逐小时预报
   │   │   ├── minutely-rain/      # 分钟级降雨
   │   │   ├── dynamic-bg/         # 动态天气背景
+  │   │   ├── glyph/              # SF Symbols 风格线性图标
   │   │   └── weather-icon/       # 天气图标
-  │   └── pages/
-  │       ├── index/              # 主页
-  │       └── city/               # 城市管理
+  │   ├── pages/
+  │   │   ├── index/              # 主页
+  │   │   └── city/               # 城市管理
+  │   └── utils/
+  │       └── weather-view.js     # 首页信息卡片的展示数据
   ├── server/                     # Node.js 后端
   └── worker/                     # Cloudflare Worker（Hono 框架）
   ```

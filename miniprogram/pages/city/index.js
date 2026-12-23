@@ -1,5 +1,5 @@
 const { request } = require('../../utils/request')
-const { mapWeatherCode } = require('../../utils/weather-code')
+const { getWeatherTheme } = require('../../utils/weather-theme')
 const {
   getHistoryCities,
   addHistoryCity,
@@ -21,42 +21,82 @@ const hotCities = [
   { id: '101030100', name: '天津', province: '天津', city: '天津', lat: '39.3434', lon: '117.3616' }
 ]
 
+const PLACEHOLDER_THEME = getWeatherTheme()
+
+function cardBackground(theme) {
+  const [a, b, c] = theme.gradient
+  return `background-color: ${a}; background-image: linear-gradient(160deg, ${a} 0%, ${b} 60%, ${c || b} 100%);`
+}
+
+function emptyCard(city, extra = {}) {
+  return {
+    ...city,
+    tempText: '--',
+    conditionText: '加载中',
+    hiLo: '',
+    bgStyle: cardBackground(PLACEHOLDER_THEME),
+    ...extra
+  }
+}
+
+function toCard(city, data) {
+  const now = data?.now || {}
+  const today = (data?.daily || [])[0]
+  return {
+    ...city,
+    tempText: now.temp !== undefined ? `${now.temp}°` : '--',
+    conditionText: now.text || '',
+    hiLo: today ? `最高 ${today.tempMax}° 最低 ${today.tempMin}°` : '',
+    bgStyle: cardBackground(getWeatherTheme(now, data?.astro))
+  }
+}
+
+function fetchWeather(lat, lon) {
+  return request({ url: '/weather', data: { lat, lon } })
+}
+
 Page({
   data: {
     keyword: '',
+    focused: false,
     loading: false,
     result: [],
     historyCities: [],
     hotCities,
-    emptyText: '输入城市名开始搜索',
-    searchingKeyword: '',
-    savedCards: [],
-    themeMode: 'light'
-  },
-
-  onLoad() {
-    this.themeCb = (mode) => this.setData({ themeMode: mode })
-    if (app && app.subscribeTheme) app.subscribeTheme(this.themeCb)
-  },
-
-  onUnload() {
-    if (app && app.unsubscribeTheme && this.themeCb) app.unsubscribeTheme(this.themeCb)
+    emptyText: '',
+    locationCard: null,
+    savedCards: []
   },
 
   onShow() {
-    const themeMode = (app && app.globalData && app.globalData.themeMode) || 'light'
     const saved = getSavedCities()
     this.setData({
-      themeMode,
       historyCities: getHistoryCities(),
-      savedCards: saved.map((c) => ({
-        ...c,
-        tempText: '--',
-        conditionText: '加载中',
-        theme: 'cloudy'
-      }))
+      locationCard: this.data.locationCard || emptyCard({ id: '__location__', name: '我的位置', province: '' }),
+      savedCards: saved.map((c) => emptyCard(c))
     })
+    this.loadLocationWeather()
     this.loadSavedWeather()
+  },
+
+  onUnload() {
+    if (this.timer) clearTimeout(this.timer)
+  },
+
+  async loadLocationWeather() {
+    try {
+      const loc = await new Promise((resolve, reject) => {
+        wx.getLocation({ type: 'gcj02', success: resolve, fail: reject })
+      })
+      const data = await fetchWeather(loc.latitude, loc.longitude)
+      const card = toCard({ id: '__location__', name: '我的位置' }, data)
+      card.province = data?.location?.name || ''
+      this.setData({ locationCard: card })
+    } catch (_) {
+      this.setData({
+        locationCard: emptyCard({ id: '__location__', name: '我的位置', province: '' }, { conditionText: '点按以使用当前位置' })
+      })
+    }
   },
 
   async loadSavedWeather() {
@@ -65,19 +105,28 @@ Page({
 
     const results = await Promise.all(saved.map(async (c) => {
       try {
-        const data = await request({ url: '/weather', data: { lat: c.lat, lon: c.lon } })
-        return {
-          ...c,
-          tempText: data?.now?.temp !== undefined ? `${data.now.temp}°` : '--',
-          conditionText: data?.now?.text || '',
-          theme: mapWeatherCode(data?.now?.code)
-        }
+        return toCard(c, await fetchWeather(c.lat, c.lon))
       } catch (_) {
-        return { ...c, tempText: '--', conditionText: '加载失败', theme: 'cloudy' }
+        return emptyCard(c, { conditionText: '加载失败' })
       }
     }))
 
     this.setData({ savedCards: results })
+  },
+
+  handleFocus() {
+    this.setData({ focused: true })
+  },
+
+  handleCancel() {
+    if (this.timer) clearTimeout(this.timer)
+    this.setData({ keyword: '', focused: false, result: [], loading: false, emptyText: '' })
+    wx.hideKeyboard && wx.hideKeyboard()
+  },
+
+  handleClear() {
+    if (this.timer) clearTimeout(this.timer)
+    this.setData({ keyword: '', result: [], loading: false, emptyText: '' })
   },
 
   handleInput(event) {
@@ -87,30 +136,37 @@ Page({
     if (this.timer) clearTimeout(this.timer)
 
     if (!keyword.trim()) {
-      this.setData({ result: [], loading: false, emptyText: '输入城市名开始搜索' })
+      this.setData({ result: [], loading: false, emptyText: '' })
       return
     }
 
     this.timer = setTimeout(() => { this.search(keyword.trim()) }, 300)
   },
 
+  // 搜索返回时关键词已变化：结果作废；若关键词已清空，顺带结束加载态
+  isStale(keyword) {
+    const current = this.data.keyword.trim()
+    if (keyword === current) return false
+    if (!current) this.setData({ loading: false })
+    return true
+  },
+
   async search(keyword) {
-    this.setData({ loading: true, searchingKeyword: keyword })
+    this.setData({ loading: true })
 
     try {
       const data = await request({ url: '/geo/search', data: { q: keyword } })
-      if (keyword !== this.data.keyword.trim()) return
+      if (this.isStale(keyword)) return
 
       const result = data.list || []
       this.setData({
         result,
         loading: false,
-        emptyText: result.length ? '' : '没有找到匹配城市'
+        emptyText: result.length ? '' : `没有找到“${keyword}”`
       })
     } catch (error) {
-      if (keyword !== this.data.keyword.trim()) return
+      if (this.isStale(keyword)) return
       this.setData({ loading: false, result: [], emptyText: '搜索失败，请稍后重试' })
-      wx.showToast({ title: error.message || '搜索失败', icon: 'none' })
     }
   },
 
@@ -131,15 +187,15 @@ Page({
   },
 
   handleRemoveSaved(event) {
-    const id = event.currentTarget.dataset.id
-    wx.showModal({
-      title: '移除城市',
-      content: '确定从收藏中移除这个城市吗？',
+    const { id, name } = event.currentTarget.dataset
+    wx.showActionSheet({
+      alertText: name,
+      itemList: ['从列表中移除'],
+      itemColor: '#FF3B30',
       success: (res) => {
-        if (!res.confirm) return
+        if (res.tapIndex !== 0) return
         removeSavedCity(id)
-        const next = this.data.savedCards.filter((c) => c.id !== id)
-        this.setData({ savedCards: next })
+        this.setData({ savedCards: this.data.savedCards.filter((c) => c.id !== id) })
       }
     })
   },

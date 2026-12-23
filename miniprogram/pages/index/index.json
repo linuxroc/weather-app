@@ -1,5 +1,6 @@
 {
-  "navigationBarTitleText": "实时天气",
+  "navigationStyle": "custom",
+  "navigationBarTextStyle": "white",
   "enablePullDownRefresh": false,
   "usingComponents": {
     "dynamic-bg": "/components/dynamic-bg/index",
@@ -7,6 +8,7 @@
     "hourly-forecast": "/components/hourly-forecast/index",
     "daily-forecast": "/components/daily-forecast/index",
     "weather-icon": "/components/weather-icon/index",
+    "glyph": "/components/glyph/index",
     "advice-drawer": "/components/advice-drawer/index"
   }
 }

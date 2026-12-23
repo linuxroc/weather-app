@@ -1,6 +1,7 @@
 .weather-icon {
+  display: inline-block;
+  flex-shrink: 0;
   background-repeat: no-repeat;
   background-size: contain;
   background-position: center;
-  display: inline-block;
 }
