@@ -7,11 +7,12 @@ import {
   getIndices,
   getSunAstronomy,
   getMoonAstronomy,
-  getWarningNow
+  getWarningNow,
+  getMinutelyPrecip
 } from './qweather.js'
 import { getMinutelyWeather } from './caiyun.js'
 import { mapWeatherCode } from './theme.js'
-import { summarizeMinutely } from './minutely.js'
+import { buildMinutely } from './minutely.js'
 import { generateFarmingTip } from './farmingTip.js'
 
 function mapLocation(location, lat, lon) {
@@ -112,7 +113,7 @@ function mapAlerts(warnings = []) {
 }
 
 export async function buildWeatherBundle({ lat, lon, env }) {
-  const [location, now, hourly, daily, airResult, indicesResult, minutelyResult, sunAstro, moonAstro, warnings] = await Promise.all([
+  const [location, now, hourly, daily, airResult, indicesResult, minutelyResult, sunAstro, moonAstro, warnings, qwMinutely] = await Promise.all([
     reverseGeo({ lat, lon, env }).catch(() => null),
     getNowWeather({ lat, lon, env }),
     getHourlyWeather({ lat, lon, env }),
@@ -122,10 +123,12 @@ export async function buildWeatherBundle({ lat, lon, env }) {
     getMinutelyWeather({ lat, lon, env }).catch(() => null),
     getSunAstronomy({ lat, lon, env }).catch(() => null),
     getMoonAstronomy({ lat, lon, env }).catch(() => null),
-    getWarningNow({ lat, lon, env }).catch(() => [])
+    getWarningNow({ lat, lon, env }).catch(() => []),
+    getMinutelyPrecip({ lat, lon, env }).catch(() => null)
   ])
 
-  const minutely = summarizeMinutely(minutelyResult?.minutely?.precipitation_2h || [])
+  // 彩云分钟级需企业套餐，没有权限时用和风的分钟级降水
+  const minutely = buildMinutely(minutelyResult, qwMinutely)
   const mappedNow = mapNow(now, airResult)
   const mappedDaily = mapDaily(daily)
 

@@ -65,7 +65,14 @@ async function getIndices({ lat, lon }) {
   return data.daily || []
 }
 
+// 分钟级降水（仅支持中国境内）：未来两小时每 5 分钟一个点
+async function getMinutelyPrecip({ lat, lon }) {
+  const data = await request(`${weatherBaseUrl}/minutely/5m`, { location: `${lon},${lat}` })
+  return { summary: data.summary || '', minutely: data.minutely || [] }
+}
+
 module.exports = {
+  getMinutelyPrecip,
   getNowWeather,
   getHourlyWeather,
   getDailyWeather,

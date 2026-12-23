@@ -4,12 +4,13 @@ const {
   getDailyWeather,
   getAirNow,
   reverseGeo,
-  getIndices
+  getIndices,
+  getMinutelyPrecip
 } = require('./qweatherService')
 const { getMinutelyWeather } = require('./caiyunService')
 const { getCache, setCache } = require('../utils/cache')
 const { mapWeatherCode } = require('../utils/theme')
-const { summarizeMinutely } = require('../utils/minutely')
+const { buildMinutely } = require('../utils/minutely')
 const { generateFarmingTip } = require('../utils/farmingTip')
 
 function mapLocation(location, lat, lon) {
@@ -103,17 +104,19 @@ async function getWeatherBundle({ lat, lon }) {
     return cached
   }
 
-  const [location, now, hourly, daily, airResult, indicesResult, minutelyResult] = await Promise.all([
+  const [location, now, hourly, daily, airResult, indicesResult, minutelyResult, qwMinutely] = await Promise.all([
     reverseGeo({ lat, lon }).catch(() => null),
     getNowWeather({ lat, lon }),
     getHourlyWeather({ lat, lon }),
     getDailyWeather({ lat, lon }),
     getAirNow({ lat, lon }).catch(() => null),
     getIndices({ lat, lon }).catch(() => []),
-    getMinutelyWeather({ lat, lon }).catch(() => null)
+    getMinutelyWeather({ lat, lon }).catch(() => null),
+    getMinutelyPrecip({ lat, lon }).catch(() => null)
   ])
 
-  const minutely = summarizeMinutely(minutelyResult?.minutely?.precipitation_2h || [])
+  // 彩云分钟级需企业套餐，没有权限时用和风的分钟级降水
+  const minutely = buildMinutely(minutelyResult, qwMinutely)
   const mappedNow = mapNow(now, airResult)
   const mappedDaily = mapDaily(daily)
   const result = {

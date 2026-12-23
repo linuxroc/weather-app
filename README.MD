@@ -46,7 +46,7 @@
   | API | 用途 |
   |-----|------|
   | [和风天气 QWeather](https://dev.qweather.com/) | 实时、逐小时、逐日预报（默认） |
-  | [彩云天气](https://docs.caiyunapp.com/) | 可替换数据源（可选） |
+  | [彩云天气](https://docs.caiyunapp.com/) | 预报要点；分钟级降水（需企业套餐，没有时自动改用和风）（可选） |
 
   ## 部署
 
@@ -72,6 +72,8 @@
   npx wrangler secret put QWEATHER_BASE_URL   # 和风天气 API 基础地址
   npx wrangler secret put QWEATHER_GEO_URL    # 和风天气 GEO 地理位置地址
   npx wrangler secret put QWEATHER_KEY        # 和风天气 API Key
+  npx wrangler secret put CAIYUN_BASE_URL     # 彩云天气 API 地址，https://api.caiyunapp.com（可选）
+  npx wrangler secret put CAIYUN_TOKEN        # 彩云天气 Token（可选，提供预报要点）
 
   npx wrangler deploy
   ```

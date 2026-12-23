@@ -95,6 +95,14 @@ export async function getMoonAstronomy({ lat, lon, env }) {
   }
 }
 
+// 分钟级降水（仅支持中国境内）：未来两小时每 5 分钟一个点
+export async function getMinutelyPrecip({ lat, lon, env }) {
+  const data = await qwRequest(`${env.QWEATHER_BASE_URL}/minutely/5m`, {
+    location: `${lon},${lat}`
+  }, env)
+  return { summary: data.summary || '', minutely: data.minutely || [] }
+}
+
 export async function getWarningNow({ lat, lon, env }) {
   const data = await qwRequest(`${env.QWEATHER_BASE_URL}/warning/now`, {
     location: `${lon},${lat}`
